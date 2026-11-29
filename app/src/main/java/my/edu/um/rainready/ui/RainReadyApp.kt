@@ -45,6 +45,7 @@ enum class Tab(val route: String, @param:StringRes val label: Int, @param:Drawab
 object Routes {
     const val ROUTE_CHECK = "route_check"
     const val REPORT = "report"
+    const val SIGN_IN = "sign_in"
 }
 
 /**
@@ -111,7 +112,15 @@ fun RainReadyApp(
                 )
             }
             composable(Tab.NOTICES.route) { NoticesScreen() }
-            composable(Tab.SETTINGS.route) { SettingsScreen() }
+            composable(Tab.SETTINGS.route) {
+                SettingsScreen(
+                    onSignIn = { nav.navigate(Routes.SIGN_IN) }
+                )
+            }
+
+            composable(Routes.SIGN_IN) {
+                SignInScreen(onBack = { nav.popBackStack() })
+            }
             composable(Routes.ROUTE_CHECK) { RouteCheckScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.REPORT) {
                 val faceBlur = remember { FaceBlurProcessor() }
