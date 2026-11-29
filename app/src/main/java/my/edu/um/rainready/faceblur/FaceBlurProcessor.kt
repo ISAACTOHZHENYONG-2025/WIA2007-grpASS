@@ -10,14 +10,16 @@ import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
-import kotlin.math.max
-import kotlin.math.min
 
 data class FaceBlurResult(
     val bitmap: Bitmap,
     val facesDetected: Int
 )
 
+/**
+ * Finds faces with ML Kit on the phone and pixelates them in a copy of the photo.
+ * The photo should already be upright (see [PhotoDecoder]): ML Kit is told it has no rotation.
+ */
 class FaceBlurProcessor {
 
     private val options = FaceDetectorOptions.Builder()
@@ -37,97 +39,99 @@ class FaceBlurProcessor {
             detector.process(image)
                 .addOnSuccessListener { faces ->
                     try {
-                        val output = bitmap.copy(
-                            Bitmap.Config.ARGB_8888,
-                            true
-                        ) ?: throw IllegalStateException(
-                            "Could not create editable image"
-                        )
-
-                        val canvas = Canvas(output)
-
-                        for (face in faces) {
-                            val bounds = face.boundingBox
-
-                            val left = max(0, bounds.left)
-                            val top = max(0, bounds.top)
-                            val right = min(bitmap.width, bounds.right)
-                            val bottom = min(bitmap.height, bounds.bottom)
-
-                            if (right <= left || bottom <= top) {
-                                throw IllegalStateException(
-                                    "Invalid face boundary"
-                                )
-                            }
-
-                            pixelateFace(
-                                bitmap,
-                                canvas,
-                                Rect(left, top, right, bottom)
-                            )
+                        val boxes = faces.map { face ->
+                            face.boundingBox.let { Box(it.left, it.top, it.right, it.bottom) }
                         }
-
                         result.setResult(
-                            FaceBlurResult(output, faces.size)
+                            FaceBlurResult(blurAreas(bitmap, boxes), faces.size)
                         )
-                    } catch (error: Exception) {
-                        result.setException(error)
+                    } catch (error: Throwable) {
+                        // Throwable, so running out of memory also blocks the upload
+                        // instead of crashing the app.
+                        result.setException(error.asException())
                     }
                 }
                 .addOnFailureListener { error ->
                     result.setException(error)
                 }
 
-        } catch (error: Exception) {
-            result.setException(error)
+        } catch (error: Throwable) {
+            result.setException(error.asException())
         }
 
         return result.task
     }
 
-    private fun pixelateFace(
-        source: Bitmap,
-        canvas: Canvas,
-        area: Rect
-    ) {
-        val width = area.width()
-        val height = area.height()
-
-        val cropped = Bitmap.createBitmap(
-            source,
-            area.left,
-            area.top,
-            width,
-            height
-        )
-
-        val pixelWidth = max(1, width / 16)
-        val pixelHeight = max(1, height / 16)
-
-        val small = Bitmap.createScaledBitmap(
-            cropped,
-            pixelWidth,
-            pixelHeight,
-            false
-        )
-
-        val paint = Paint().apply {
-            isFilterBitmap = false
-            isAntiAlias = false
-        }
-
-        canvas.drawBitmap(
-            small,
-            null,
-            area,
-            paint
-        )
-
-        small.recycle()
-        cropped.recycle()
-    }
-
     fun close() {
         detector.close()
+    }
+
+    internal companion object {
+        /**
+         * A copy of [bitmap] with each face box in [faces] grown by [BlurMaths.FACE_PADDING] and
+         * pixelated. [bitmap] itself is left as it is.
+         */
+        fun blurAreas(bitmap: Bitmap, faces: List<Box>): Bitmap {
+            val output = bitmap.copy(
+                Bitmap.Config.ARGB_8888,
+                true
+            ) ?: throw IllegalStateException(
+                "Could not create editable image"
+            )
+
+            val canvas = Canvas(output)
+
+            for (face in faces) {
+                val area = BlurMaths.paddedArea(face, bitmap.width, bitmap.height)
+                    ?: throw IllegalStateException(
+                        "Invalid face boundary"
+                    )
+
+                pixelateFace(bitmap, canvas, area)
+            }
+
+            return output
+        }
+
+        /**
+         * Shrinks [area] of [source] to [BlurMaths.BLOCKS_ACROSS] pixels across, then draws it back
+         * over the same area of [canvas] without smoothing, so the face becomes large hard-edged blocks.
+         */
+        private fun pixelateFace(
+            source: Bitmap,
+            canvas: Canvas,
+            area: Box
+        ) {
+            val (across, down) = BlurMaths.blockGrid(area.width, area.height)
+            val rect = Rect(area.left, area.top, area.right, area.bottom)
+
+            // A new small bitmap, so the photo itself is never shared with it or recycled.
+            val small = Bitmap.createBitmap(across, down, Bitmap.Config.ARGB_8888)
+            try {
+                Canvas(small).drawBitmap(
+                    source,
+                    rect,
+                    Rect(0, 0, across, down),
+                    Paint(Paint.FILTER_BITMAP_FLAG)
+                )
+
+                val paint = Paint().apply {
+                    isFilterBitmap = false
+                    isAntiAlias = false
+                }
+
+                canvas.drawBitmap(
+                    small,
+                    null,
+                    rect,
+                    paint
+                )
+            } finally {
+                small.recycle()
+            }
+        }
+
+        private fun Throwable.asException(): Exception =
+            this as? Exception ?: IllegalStateException("Could not blur the photo", this)
     }
 }
