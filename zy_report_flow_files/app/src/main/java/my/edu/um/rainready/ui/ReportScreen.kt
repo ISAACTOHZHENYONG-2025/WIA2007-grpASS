@@ -1,5 +1,7 @@
 package my.edu.um.rainready.ui
 
+import android.Manifest
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,7 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import my.edu.um.rainready.data.FailClosedBlurProcessor
+import my.edu.um.rainready.data.LocationHelper
 import my.edu.um.rainready.data.PhotoBlurProcessor
 import my.edu.um.rainready.data.PreparedReportPhoto
 import my.edu.um.rainready.data.ReportCategory
@@ -46,11 +53,12 @@ import my.edu.um.rainready.data.ReportRepository
 
 /**
  * FR3.1 Report Screen (zy) with FR5.2 Face-Blur Hook (Chen Xi - PR #7).
- * - Uses live camera capture only (TakePicturePreview, no gallery picker per Plan 6.4).
- * - Defaults to FailClosedBlurProcessor so unblurred photos can NEVER be uploaded.
- * - Shows blurred photo previews BEFORE upload and blocks upload if blur or compression fails.
- * - NOTE (temporary placeholder): manual lat/lng and zone selection will be replaced once
- *   GPS location + point-in-polygon zone matching are wired up from zones.geojson.
+ * - Shows a First-Report Privacy Notice before the user's first report.
+ * - Captures 1–3 live camera photos (no gallery picker per Plan 6.4).
+ * - Runs face blur BEFORE preview/upload, shows blurred preview, and blocks upload if blur fails.
+ * - Compresses & strips EXIF metadata (<= 800 px, <= 100 KB JPEG Base64).
+ * - Obtains device location ONCE, checks UM campus bounds, and rounds to ~20 m.
+ * - Stores photos separately in reports/{id}/photos/{p1..p3}.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -59,19 +67,74 @@ fun ReportScreen(
     photoBlurProcessor: PhotoBlurProcessor = FailClosedBlurProcessor,
     onReportSubmitted: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val prefs = remember {
+        context.getSharedPreferences("rainready_report_prefs", Context.MODE_PRIVATE)
+    }
+
+    var showPrivacyNotice by remember {
+        mutableStateOf(!prefs.getBoolean("seen_first_report_privacy_notice", false))
+    }
 
     var selectedZone by remember { mutableStateOf("Z6") }
     var selectedCategory by remember { mutableStateOf(ReportCategory.FLOOD) }
     var note by remember { mutableStateOf("") }
-    var latText by remember { mutableStateOf("3.1203") }
-    var lngText by remember { mutableStateOf("101.6543") }
+
+    var roundedLat by remember { mutableStateOf<Double?>(null) }
+    var roundedLng by remember { mutableStateOf<Double?>(null) }
+    var isFetchingLocation by remember { mutableStateOf(false) }
 
     val preparedPhotos = remember { mutableStateListOf<PreparedReportPhoto>() }
     var isProcessingPhoto by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var blurFailed by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    suspend fun fetchLocationOnce() {
+        isFetchingLocation = true
+        statusMessage = null
+        val locRes = LocationHelper.getLocationOnce(context)
+        isFetchingLocation = false
+        locRes.onSuccess { loc ->
+            if (!repository.isInsideUm(loc.lat, loc.lng)) {
+                roundedLat = null
+                roundedLng = null
+                statusMessage = "Outside UM campus (${loc.lat}, ${loc.lng}). Only reports inside UM (+100 m) are allowed."
+            } else {
+                roundedLat = loc.lat
+                roundedLng = loc.lng
+            }
+        }.onFailure { err ->
+            statusMessage = err.message ?: "Could not obtain GPS location."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            scope.launch { fetchLocationOnce() }
+        } else {
+            statusMessage = "Location permission is required to verify you are inside UM campus."
+        }
+    }
+
+    // Obtain location once when the screen opens (if permission already granted)
+    LaunchedEffect(Unit) {
+        if (LocationHelper.hasLocationPermission(context)) {
+            fetchLocationOnce()
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
 
     // Live camera capture only (no gallery uploads per Plan 6.4)
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -114,6 +177,30 @@ fun ReportScreen(
         }
     }
 
+    // First-report privacy notice (PLAN Section 6.4)
+    if (showPrivacyNotice) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Before Your First Report") },
+            text = {
+                Text(
+                    "To protect your privacy and others on campus:\n" +
+                        "• Faces in photos are blurred on your phone before upload (no unblurred photos leave your device).\n" +
+                        "• Photo metadata (EXIF) is stripped and your GPS location is rounded to ~20 m.\n" +
+                        "• Your UM identity is hidden from other students and photos are auto-deleted after 14 days."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit().putBoolean("seen_first_report_privacy_notice", true).apply()
+                    showPrivacyNotice = false
+                }) {
+                    Text("Got it, continue")
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -123,7 +210,47 @@ fun ReportScreen(
     ) {
         Text(text = "Report a Campus Hazard", style = MaterialTheme.typography.headlineSmall)
 
-        Text(text = "1. Zone (Z1–Z10) [temporary manual picker until GPS + GeoJSON]", style = MaterialTheme.typography.labelLarge)
+        // Location status card (obtained once, checked inside UM, rounded to ~20 m)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Campus Location (~20 m rounded)", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = when {
+                            isFetchingLocation -> "Obtaining GPS location..."
+                            roundedLat != null && roundedLng != null -> "Verified inside UM: $roundedLat, $roundedLng"
+                            else -> "Location not verified inside UM"
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        if (LocationHelper.hasLocationPermission(context)) {
+                            scope.launch { fetchLocationOnce() }
+                        } else {
+                            permissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
+                    },
+                    enabled = !isFetchingLocation
+                ) {
+                    Text("Refresh")
+                }
+            }
+        }
+
+        Text(text = "1. Zone (Z1–Z10)", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (1..10).forEach { idx ->
                 val zone = "Z$idx"
@@ -152,21 +279,6 @@ fun ReportScreen(
             label = { Text("Short note (optional, max 300 chars)") },
             modifier = Modifier.fillMaxWidth()
         )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = latText,
-                onValueChange = { latText = it },
-                label = { Text("Latitude (temp)") },
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedTextField(
-                value = lngText,
-                onValueChange = { lngText = it },
-                label = { Text("Longitude (temp)") },
-                modifier = Modifier.weight(1f)
-            )
-        }
 
         Text(text = "3. Live Camera Photos (1–3, faces blurred before upload)", style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,10 +330,10 @@ fun ReportScreen(
 
         Button(
             onClick = {
-                val lat = latText.toDoubleOrNull()
-                val lng = lngText.toDoubleOrNull()
-                if (lat == null || lng == null) {
-                    statusMessage = "Enter valid numeric latitude and longitude."
+                val lat = roundedLat
+                val lng = roundedLng
+                if (lat == null || lng == null || !repository.isInsideUm(lat, lng)) {
+                    statusMessage = "Location must be verified inside UM campus before submitting."
                     return@Button
                 }
                 scope.launch {
@@ -245,7 +357,12 @@ fun ReportScreen(
                     }
                 }
             },
-            enabled = !isSubmitting && !isProcessingPhoto && !blurFailed && preparedPhotos.isNotEmpty(),
+            enabled = !isSubmitting &&
+                !isProcessingPhoto &&
+                !blurFailed &&
+                preparedPhotos.isNotEmpty() &&
+                roundedLat != null &&
+                roundedLng != null,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (isSubmitting) {
