@@ -51,10 +51,10 @@ class ReportRepository(
         private const val MAX_PHOTO_DIMENSION_PX = 800
         private const val MAX_JPEG_BYTES = 100 * 1024
         private const val DAILY_REPORT_LIMIT = 5
-        private const val MIN_LAT = 3.108
-        private const val MAX_LAT = 3.135
-        private const val MIN_LNG = 101.643
-        private const val MAX_LNG = 101.666
+        private const val MIN_LAT = 3.1119
+private const val MAX_LAT = 3.1356
+private const val MIN_LNG = 101.6365
+private const val MAX_LNG = 101.6651
         private val VALID_ZONES = (1..10).map { "Z$it" }.toSet()
     }
 
@@ -85,17 +85,19 @@ class ReportRepository(
             blurredBitmap
         }
 
-        var quality = 85
-        var bytes: ByteArray
-        do {
-            val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
-            bytes = out.toByteArray()
-            quality -= 10
-        } while (bytes.size > MAX_JPEG_BYTES && quality >= 35)
+        for (quality in 85 downTo 35 step 10) {
+            val output = ByteArrayOutputStream()
+            check(scaled.compress(Bitmap.CompressFormat.JPEG, quality, output)) {
+                "Could not encode the photo."
+            }
 
-        val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-        return Triple(base64, scaled.width, scaled.height)
+            if (output.size() <= MAX_JPEG_BYTES) {
+                val base64 = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                return Triple(base64, scaled.width, scaled.height)
+            }
+        }
+
+        error("Could not compress the photo to 100 KB.")
     }
 
     /**
