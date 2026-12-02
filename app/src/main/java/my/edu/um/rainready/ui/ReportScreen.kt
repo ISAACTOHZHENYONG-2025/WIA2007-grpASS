@@ -2,10 +2,7 @@ package my.edu.um.rainready.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +58,7 @@ import my.edu.um.rainready.data.PhotoBlurProcessor
 import my.edu.um.rainready.data.PreparedReportPhoto
 import my.edu.um.rainready.data.ReportCategory
 import my.edu.um.rainready.data.ReportRepository
+import my.edu.um.rainready.faceblur.PhotoDecoder
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -128,16 +126,9 @@ fun ReportScreen(
             try {
                 val remaining = 3 - preparedPhotos.size
                 for (uri in uris.take(remaining)) {
+                    // Upright and at most 1600 px, so faces are found and a big photo fits in memory.
                     val rawBitmap = withContext(Dispatchers.IO) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                            val source = ImageDecoder.createSource(context.contentResolver, uri)
-                            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                                decoder.isMutableRequired = true
-                            }
-                        } else {
-                            @Suppress("DEPRECATION")
-                            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
-                        }
+                        PhotoDecoder.decode(context, uri)
                     }
 
                     val blurredBitmap = photoBlurProcessor.blurFaces(rawBitmap).getOrThrow()
@@ -160,6 +151,10 @@ fun ReportScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                blurFailed = true
+                statusMessage = "Could not prepare the photo. Try another photo or clear the selection."
+            } catch (e: OutOfMemoryError) {
+                // Not an Exception: without this the app would crash instead of blocking the upload.
                 blurFailed = true
                 statusMessage = "Could not prepare the photo. Try another photo or clear the selection."
             } finally {
