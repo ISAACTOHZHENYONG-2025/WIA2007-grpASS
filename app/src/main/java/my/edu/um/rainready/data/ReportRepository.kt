@@ -269,7 +269,7 @@ private const val MAX_LNG = 101.6651
 
                 tx.set(
                     confirmRef,
-                    mapOf("userId" to user.uid, "createdAt" to Timestamp.now())
+                    mapOf("userId" to user.uid, "createdAt" to FieldValue.serverTimestamp())
                 )
                 tx.update(
                     reportRef,
@@ -309,7 +309,7 @@ private const val MAX_LNG = 101.6651
                     mapOf(
                         "userId" to user.uid,
                         "reason" to reason,
-                        "createdAt" to Timestamp.now()
+                        "createdAt" to FieldValue.serverTimestamp()
                     )
                 )
                 tx.update(reportRef, mapOf("flagCount" to nextFlagCount))
