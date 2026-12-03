@@ -97,9 +97,11 @@ async function main() {
     return;
   }
 
-  const admin = require('firebase-admin');
-  admin.initializeApp({ projectId: PROJECT });
-  const db = admin.firestore();
+  // firebase-admin 14 has only the modular API (admin.firestore() no longer exists). Fix from Emmanuel.
+  const { initializeApp } = require('firebase-admin/app');
+  const { getFirestore } = require('firebase-admin/firestore');
+  initializeApp({ projectId: PROJECT });
+  const db = getFirestore();
 
   await clearEmulator(host);
   for (const z of rows.zones) await db.collection('zones').doc(z.id).set(z.data);
