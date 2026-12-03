@@ -147,7 +147,7 @@ private const val MAX_LNG = 101.6651
             .get()
             .await()
         if (!zoneSnap.isEmpty) {
-            return Result.failure(IllegalStateException("A report for $zoneId was already posted in the last hour. Tap 'Still flooded' to confirm it instead."))
+            return Result.failure(IllegalStateException("A report was already posted for this zone in the last hour."))
         }
 
         val createdAt = FieldValue.serverTimestamp()
