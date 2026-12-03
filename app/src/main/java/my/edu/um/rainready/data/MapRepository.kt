@@ -40,6 +40,8 @@ class SampleMapRepository : MapRepository {
                 "Z7" to ZoneCause("flood", confirmations = 3),
                 "Z5" to ZoneCause("fallen tree", confirmations = 3),
             ),
+            // Main Library's caution is heavy rain on low ground, as in the zone rules sample.
+            heavyRainZones = setOf("Z6"),
         )
 
         /** The sample report pins, shared with [ZoneRulesRepository.sample]. */

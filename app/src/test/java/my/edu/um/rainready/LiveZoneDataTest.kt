@@ -16,6 +16,7 @@ import my.edu.um.rainready.data.ZoneRulesRepository
 import my.edu.um.rainready.model.Verdict
 import my.edu.um.rainready.model.ZoneStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -94,6 +95,22 @@ class LiveZoneDataTest {
         assertEquals(Verdict.GO, before.check("KK8", "FSKTM").first()?.verdict)
         val after = SampleRouteChecker(campus, repoFor(noZones, server(report("r1", "Z1", "confirmed", minute))).map)
         assertEquals(Verdict.NO_SAFE_ROUTE, after.check("KK8", "FSKTM").first()?.verdict)
+    }
+
+    @Test
+    fun onlyHeavyRainOnLowGroundSaysLeaveEarly() = runBlocking {
+        // Route-check RC-02: a staff caution on Main Library (low ground) is "Go, take care" without the heavy-rain line.
+        val staff = repoFor(Feed(listOf(ZoneDoc("Z6", "yellow", now + hour)), fromServer = true), server())
+        val care = SampleRouteChecker(campus, staff.map).check("LRT", "MAINLIB").first()!!
+        assertEquals(Verdict.GO_TAKE_CARE, care.verdict)
+        assertEquals("Z6", care.causeZoneId)
+        assertFalse(care.leaveEarly)
+
+        // 8 mm forecast for the next hour turns low ground yellow for rain, so the line shows.
+        val rain = repoFor(noZones, server(), rain = RainReading(8.0, now - 2 * minute))
+        val wet = SampleRouteChecker(campus, rain.map).check("LRT", "MAINLIB").first()!!
+        assertEquals(Verdict.GO_TAKE_CARE, wet.verdict)
+        assertTrue(wet.leaveEarly)
     }
 
     @Test

@@ -24,6 +24,11 @@ data class MapState(
     val updatedAtMillis: Long,
     /** The report behind a zone's colour, per zone id, for the route check's reason line. */
     val causes: Map<String, ZoneCause> = emptyMap(),
+    /**
+     * Zones that are yellow because heavy rain is forecast there, not because of a staff caution or a
+     * report. Only these make the route check say "Leave 10 minutes early".
+     */
+    val heavyRainZones: Set<String> = emptySet(),
 )
 
 /** True when the map data was last refreshed more than 15 minutes before [nowMillis] (FR2.1). */

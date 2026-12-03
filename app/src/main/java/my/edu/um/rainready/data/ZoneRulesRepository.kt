@@ -23,6 +23,7 @@ import my.edu.um.rainready.zone.ReportInput
 import my.edu.um.rainready.zone.ZoneColour
 import my.edu.um.rainready.zone.ZoneColourRules
 import my.edu.um.rainready.zone.ZoneInput
+import my.edu.um.rainready.zone.ZoneReason
 import my.edu.um.rainready.zone.ZoneState
 
 /** What the rules run on: every zone's inputs and the report pins, plus (live data only) how current it is and the rain. */
@@ -93,6 +94,7 @@ class ZoneRulesRepository(
             reports = pins,
             updatedAtMillis = states.maxOfOrNull { it.computedAtMillis } ?: 0L,
             causes = states.mapNotNull { s -> s.reportCategory?.let { s.zoneId to ZoneCause(it) } }.toMap(),
+            heavyRainZones = states.filter { it.reason == ZoneReason.RAIN_ON_GROUND }.map { it.zoneId }.toSet(),
         )
 
         /** Every zone for Home, most serious first (Home filters to the followed zones itself). */

@@ -24,8 +24,9 @@ interface RouteChecker {
 
 /**
  * A stand-in so the screens work before the real engine is ready. It applies the FR2.3 rules to the
- * same zone colours the map shows, so a new verdict follows every map update. Treats caution on
- * low ground as "heavy rain within the hour". Replace it with Jingying's engine.
+ * same zone colours the map shows, so a new verdict follows every map update. Says "Leave 10 minutes
+ * early" only when heavy rain is forecast on low ground along the usual path, not for a staff caution.
+ * Replace it with Jingying's engine.
  */
 class SampleRouteChecker(
     override val campus: CampusData,
@@ -62,7 +63,7 @@ class SampleRouteChecker(
             ZoneStatus.CLEAR -> verdict(Verdict.GO, usual, emptyList())
             ZoneStatus.CAUTION -> verdict(
                 Verdict.GO_TAKE_CARE, usual, emptyList(),
-                early = usual.zoneIds.any { status(it) == ZoneStatus.CAUTION && campus.groundLevel[it] == "low" },
+                early = usual.zoneIds.any { it in map.heavyRainZones && campus.groundLevel[it] == "low" },
             )
             ZoneStatus.FLOODED -> {
                 val safer = others.filter { worst(it) != ZoneStatus.FLOODED }

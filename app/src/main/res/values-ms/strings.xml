@@ -73,12 +73,12 @@
     <string name="verdict_care_body">Amaran dilaporkan di %1$s di sepanjang laluan biasa anda. Kira-kira %2$d min berjalan kaki.</string>
     <string name="verdict_leave_early">Hujan lebat diramalkan di kawasan rendah di sepanjang laluan anda. Bertolak 10 minit lebih awal.</string>
     <string name="verdict_safer_title">Guna laluan lebih selamat</string>
-    <string name="verdict_safer_body">Laluan biasa anda melalui %s, yang dilanda banjir. Gunakan laluan yang ditandakan.</string>
+    <string name="verdict_safer_body">Laluan biasa anda melalui %s, yang tidak selamat untuk dilalui. Gunakan laluan yang ditandakan.</string>
     <string name="verdict_safer_minutes">+%1$d min · %2$d min berjalan kaki</string>
     <string name="verdict_none_title">Tiada laluan selamat dilaporkan</string>
-    <string name="verdict_none_body">Setiap laluan ke bangunan ini melalui zon banjir. Tunggu, atau semak notis rasmi.</string>
+    <string name="verdict_none_body">Setiap laluan ke bangunan ini melalui zon yang tidak selamat. Tunggu, atau semak notis rasmi.</string>
     <string name="verdict_cause_category">%1$s disahkan di %2$s</string>
-    <string name="verdict_cause_flooded">Banjir dilaporkan di %s</string>
+    <string name="verdict_cause_unsafe">%s ditandakan tidak selamat</string>
     <string name="verdict_based_on">Berdasarkan laporan semasa, dikemas kini %s</string>
     <string name="category_flood">Banjir</string>
     <string name="category_fallen_tree">Pokok tumbang</string>

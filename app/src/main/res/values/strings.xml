@@ -73,13 +73,13 @@
     <string name="verdict_care_body">Caution is reported in %1$s along your usual path. About %2$d min walk.</string>
     <string name="verdict_leave_early">Heavy rain is forecast on low ground along your path. Leave 10 minutes early.</string>
     <string name="verdict_safer_title">Use safer route</string>
-    <string name="verdict_safer_body">Your usual path crosses %s, which is flooded. Take the highlighted path instead.</string>
+    <string name="verdict_safer_body">Your usual path crosses %s, which is not safe to walk through. Take the highlighted path instead.</string>
     <string name="verdict_safer_minutes">+%1$d min · %2$d min walk</string>
     <string name="verdict_none_title">No safe route reported</string>
-    <string name="verdict_none_body">Every path to this building crosses a flooded zone. Wait, or check official notices.</string>
+    <string name="verdict_none_body">Every path to this building crosses an unsafe zone. Wait, or check official notices.</string>
     <!-- %1$s = what was reported, %2$s = zone name (when the number of confirmations is not known) -->
     <string name="verdict_cause_category">%1$s confirmed in %2$s</string>
-    <string name="verdict_cause_flooded">Flooding reported in %s</string>
+    <string name="verdict_cause_unsafe">%s is marked unsafe</string>
     <string name="verdict_based_on">Based on current reports, updated %s</string>
     <string name="category_flood">Flood</string>
     <string name="category_fallen_tree">Fallen tree</string>
