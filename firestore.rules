@@ -81,7 +81,17 @@ service cloud.firestore {
             || (isStaff() && request.resource.data.status == 'confirmed'))
         && !('createdBy' in request.resource.data)
         && !('reporterEmail' in request.resource.data)
-        && !('imageBase64' in request.resource.data);
+        && !('imageBase64' in request.resource.data)
+        // Atomic coupling with reports_private/{reportId} ownership document
+        && !exists(/databases/$(database)/documents/reports_private/$(reportId))
+        && existsAfter(/databases/$(database)/documents/reports_private/$(reportId))
+        && getAfter(/databases/$(database)/documents/reports_private/$(reportId)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/reports_private/$(reportId)).data.createdAt == request.time
+        // Atomic coupling with reporter's initial confirmation document (matches confirmCount == 1)
+        && !exists(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(request.auth.uid)).data.userId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(request.auth.uid)).data.createdAt == request.time;
 
       // FR3.2 & FR3.3: Update report
       allow update: if
@@ -157,7 +167,22 @@ service cloud.firestore {
           && request.auth.uid == userId
           && request.resource.data.userId == userId
           && request.resource.data.createdAt == request.time
-          && !exists(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(userId));
+          && !exists(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(userId))
+          && (
+            // Case A: Initial report creation batch (confirmCount initialized to 1 by reporter)
+            (!exists(/databases/$(database)/documents/reports/$(reportId))
+              && existsAfter(/databases/$(database)/documents/reports/$(reportId))
+              && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.confirmCount == 1
+              && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.createdAt == request.time
+              && existsAfter(/databases/$(database)/documents/reports_private/$(reportId))
+              && getAfter(/databases/$(database)/documents/reports_private/$(reportId)).data.createdBy == request.auth.uid)
+            ||
+            // Case B: Existing report confirmation transaction (+1 confirmCount)
+            (exists(/databases/$(database)/documents/reports/$(reportId))
+              && existsAfter(/databases/$(database)/documents/reports/$(reportId))
+              && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.confirmCount
+                 == get(/databases/$(database)/documents/reports/$(reportId)).data.confirmCount + 1)
+          );
 
         allow update: if false;
         // Reporter may only delete confirmations inside the atomic batch that deletes the parent report
@@ -195,12 +220,18 @@ service cloud.firestore {
         && request.resource.data.reportId == reportId
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.reporterEmail == request.auth.token.email
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        // Must be created atomically with the public report document
+        && !exists(/databases/$(database)/documents/reports/$(reportId))
+        && existsAfter(/databases/$(database)/documents/reports/$(reportId))
+        && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.createdAt == request.time;
 
       allow update: if false;
 
-      allow delete: if isStaff()
-        || (isSignedInUM() && resource.data.createdBy == request.auth.uid);
+      // Cannot delete ownership record while the public report remains
+      allow delete: if (isStaff()
+          || (isSignedInUM() && resource.data.createdBy == request.auth.uid))
+        && !existsAfter(/databases/$(database)/documents/reports/$(reportId));
     }
 
     // =========================================================================
