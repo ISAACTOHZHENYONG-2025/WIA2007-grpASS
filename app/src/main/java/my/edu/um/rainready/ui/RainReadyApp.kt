@@ -41,6 +41,7 @@ enum class Tab(val route: String, @param:StringRes val label: Int, @param:Drawab
 /** Screens outside the bottom bar. */
 object Routes {
     const val ROUTE_CHECK = "route_check"
+    const val REPORT = "report"
     const val SIGN_IN = "sign_in"
 }
 
@@ -102,7 +103,10 @@ fun RainReadyApp(
             }
             composable(Tab.MAP.route) {
                 val state by mapRepository.map.collectAsState(initial = null)
-                MapScreen(state)
+                MapScreen(
+                    state = state,
+                    onReport = { nav.navigate(Routes.REPORT) },
+                )
             }
             composable(Tab.NOTICES.route) { NoticesScreen() }
             composable(Tab.SETTINGS.route) {
@@ -115,6 +119,14 @@ fun RainReadyApp(
                 SignInScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.ROUTE_CHECK) { RouteCheckScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.REPORT) {
+                // ReportScreen's default blur (MlKitPhotoBlurProcessor) opens and closes the
+                // ML Kit detector for each photo, so it is not left open after the screen closes.
+                ReportScreen(
+                    onReportSubmitted = { nav.popBackStack() },
+                    onBack = { nav.popBackStack() },
+                )
+            }
         }
     }
 }
