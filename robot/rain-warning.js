@@ -10,7 +10,10 @@
 //   SIMULATE=missing             SIMULATION: forecast with no values
 //   SIMULATE=source_failure      SIMULATION: forecast request fails
 
-const admin = require('firebase-admin');
+// firebase-admin 14 has only the modular API (the old namespaced calls no longer exist).
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 const logic = require('./rain-logic');
 
 const LAT = 3.1231; // UM map centre (agreed with Isaac)
@@ -79,9 +82,9 @@ async function main() {
     if (!raw) throw new Error('Secret FIREBASE_SERVICE_ACCOUNT is missing or empty.');
     let creds;
     try { creds = JSON.parse(raw); } catch (e) { throw new Error('FIREBASE_SERVICE_ACCOUNT is not valid JSON.'); }
-    admin.initializeApp({ credential: admin.credential.cert(creds) });
-    db = admin.firestore();
-    messaging = admin.messaging();
+    initializeApp({ credential: cert(creds) });
+    db = getFirestore();
+    messaging = getMessaging();
     log(`Project: ${creds.project_id}`);
   }
 
@@ -103,7 +106,7 @@ async function main() {
     },
     markSent: async (zoneId) => {
       await db.collection('zoneWarningCooldowns').doc(zoneId).set(
-        { zoneId, lastWarningSentAt: admin.firestore.FieldValue.serverTimestamp() },
+        { zoneId, lastWarningSentAt: FieldValue.serverTimestamp() },
         { merge: true }
       );
     },
