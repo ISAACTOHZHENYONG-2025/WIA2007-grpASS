@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.util.Base64
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
@@ -149,7 +150,7 @@ private const val MAX_LNG = 101.6651
             return Result.failure(IllegalStateException("A report for $zoneId was already posted in the last hour. Tap 'Still flooded' to confirm it instead."))
         }
 
-        val now = Timestamp.now()
+        val createdAt = FieldValue.serverTimestamp()
         val reportRef = db.collection("reports").document()
         val reportId = reportRef.id
         val roundedLat = (lat * 5000.0).roundToInt() / 5000.0
@@ -166,7 +167,7 @@ private const val MAX_LNG = 101.6651
                 "note" to note.trim().take(300),
                 "lat" to roundedLat,
                 "lng" to roundedLng,
-                "createdAt" to now,
+                "createdAt" to createdAt,
                 "status" to "unconfirmed",
                 "confirmCount" to 1,
                 "photoCount" to photos.size,
@@ -181,7 +182,7 @@ private const val MAX_LNG = 101.6651
                 "reportId" to reportId,
                 "createdBy" to user.uid,
                 "reporterEmail" to (user.email ?: ""),
-                "createdAt" to now
+                "createdAt" to createdAt
             )
         )
 
@@ -189,7 +190,7 @@ private const val MAX_LNG = 101.6651
             reportRef.collection("confirmations").document(user.uid),
             mapOf(
                 "userId" to user.uid,
-                "createdAt" to now
+                "createdAt" to createdAt
             )
         )
 
@@ -202,7 +203,7 @@ private const val MAX_LNG = 101.6651
                     "imageBase64" to photo.imageBase64,
                     "widthPx" to photo.widthPx,
                     "heightPx" to photo.heightPx,
-                    "createdAt" to now
+                    "createdAt" to createdAt
                 )
             )
         }
