@@ -1,0 +1,270 @@
+{
+  "about": "Reusable route-check test data (FR2.3). Each scenario is a trip plus the Firestore rows that make the zone colours for it. Times are minutes relative to the moment you seed. Campus IDs come from app/src/main/assets (buildings.json, paths.geojson, zones.geojson). Same trips as Jingying's RouteVerdictEngineTest where possible. Owner: Ker Li.",
+  "scenarios": [
+    {
+      "id": "RC-01",
+      "verdict": "GO",
+      "title": "Usual path all green",
+      "trip": {
+        "from": "KK8",
+        "to": "FSKTM"
+      },
+      "zones": [],
+      "reports": [],
+      "expected": {
+        "verdictText": "Go.",
+        "highlightedPath": "P01",
+        "greyPaths": [],
+        "extraMinutes": 0,
+        "leaveEarly": false,
+        "causeZone": null,
+        "notes": "P01 only crosses Z1 (high ground), so real rain cannot turn it yellow."
+      }
+    },
+    {
+      "id": "RC-02",
+      "verdict": "GO_TAKE_CARE",
+      "title": "Usual path has yellow, no red",
+      "trip": {
+        "from": "LRT",
+        "to": "MAINLIB"
+      },
+      "zones": [
+        {
+          "zoneId": "Z6",
+          "staffOverride": "yellow",
+          "untilMinutes": 120
+        }
+      ],
+      "reports": [],
+      "expected": {
+        "verdictText": "Go, take care.",
+        "highlightedPath": "P14",
+        "greyPaths": [],
+        "extraMinutes": 0,
+        "leaveEarly": true,
+        "causeZone": "Z6",
+        "notes": "Yellow comes from a staff override, because the rain forecast is live and cannot be seeded. Z6 is low ground, so the app shows 'Leave 10 minutes early' with the heavy-rain wording. Record whether that wording fits a staff caution. If the live forecast is 5 mm or more, Z8 (also low) turns yellow too and may be named as the cause instead of Z6; the verdict stays the same."
+      }
+    },
+    {
+      "id": "RC-03",
+      "verdict": "USE_SAFER_ROUTE",
+      "title": "Usual path has red, another path avoids red",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [],
+      "reports": [
+        {
+          "reportId": "TEST-RC03-Z5",
+          "zoneId": "Z5",
+          "category": "fallen tree",
+          "status": "confirmed",
+          "confirmCount": 3,
+          "createdMinutesAgo": 40,
+          "fixedMinutesAgo": null,
+          "near": "FSCI"
+        }
+      ],
+      "expected": {
+        "verdictText": "Use safer route",
+        "highlightedPath": "P04",
+        "greyPaths": [
+          "P03"
+        ],
+        "extraMinutes": 4,
+        "leaveEarly": false,
+        "causeZone": "Z5",
+        "notes": "Usual P03 (Z2, Z5, Z4, 9 min) crosses red Z5. P04 (Z2, Z4, 13 min) avoids it: +4 min. Cause line: fallen tree confirmed in Science and APM. Red pin near FSCI."
+      }
+    },
+    {
+      "id": "RC-04",
+      "verdict": "NO_SAFE_ROUTE",
+      "title": "Every path has red",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [],
+      "reports": [
+        {
+          "reportId": "TEST-RC04-Z2",
+          "zoneId": "Z2",
+          "category": "flood",
+          "status": "confirmed",
+          "confirmCount": 3,
+          "createdMinutesAgo": 25,
+          "fixedMinutesAgo": null,
+          "near": "KK3"
+        }
+      ],
+      "expected": {
+        "verdictText": "No safe route reported",
+        "highlightedPath": null,
+        "greyPaths": [
+          "P03",
+          "P04"
+        ],
+        "extraMinutes": 0,
+        "leaveEarly": false,
+        "causeZone": "Z2",
+        "notes": "Same trip as RC-03. Both paths start in Z2, so a flood there blocks every path. Jingying's unit test uses KK12 to FSCI (one path); this one checks the case with two paths."
+      }
+    },
+    {
+      "id": "EX-01",
+      "optional": true,
+      "verdict": "GO",
+      "title": "Grey (unconfirmed) report does not change the verdict",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [],
+      "reports": [
+        {
+          "reportId": "TEST-EX01-Z5",
+          "zoneId": "Z5",
+          "category": "fallen tree",
+          "status": "unconfirmed",
+          "confirmCount": 1,
+          "createdMinutesAgo": 10,
+          "fixedMinutesAgo": null,
+          "near": "FSCI"
+        }
+      ],
+      "expected": {
+        "verdictText": "Go.",
+        "highlightedPath": "P03",
+        "greyPaths": [],
+        "extraMinutes": 0,
+        "leaveEarly": false,
+        "causeZone": null,
+        "notes": "Grey pin near FSCI, Z5 stays green. Needs the live forecast at 15 mm or less (Home weather line), or Z2/Z4 turn yellow."
+      }
+    },
+    {
+      "id": "EX-02",
+      "optional": true,
+      "verdict": "GO",
+      "title": "Fixed report no longer counts",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [],
+      "reports": [
+        {
+          "reportId": "TEST-EX02-Z5",
+          "zoneId": "Z5",
+          "category": "fallen tree",
+          "status": "fixed",
+          "confirmCount": 3,
+          "createdMinutesAgo": 60,
+          "fixedMinutesAgo": 5,
+          "near": "FSCI"
+        }
+      ],
+      "expected": {
+        "verdictText": "Go.",
+        "highlightedPath": "P03",
+        "greyPaths": [],
+        "extraMinutes": 0,
+        "leaveEarly": false,
+        "causeZone": null,
+        "notes": "No pin, Z5 green. Needs the live forecast at 15 mm or less (Home weather line), or Z2/Z4 turn yellow."
+      }
+    },
+    {
+      "id": "EX-03",
+      "optional": true,
+      "verdict": "GO",
+      "title": "Confirmed report older than 6 hours no longer counts",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [],
+      "reports": [
+        {
+          "reportId": "TEST-EX03-Z5",
+          "zoneId": "Z5",
+          "category": "fallen tree",
+          "status": "confirmed",
+          "confirmCount": 3,
+          "createdMinutesAgo": 420,
+          "fixedMinutesAgo": null,
+          "near": "FSCI"
+        }
+      ],
+      "expected": {
+        "verdictText": "Go.",
+        "highlightedPath": "P03",
+        "greyPaths": [],
+        "extraMinutes": 0,
+        "leaveEarly": false,
+        "causeZone": null,
+        "notes": "Created 7 hours ago. No pin, Z5 green. Needs the live forecast at 15 mm or less (Home weather line), or Z2/Z4 turn yellow."
+      }
+    },
+    {
+      "id": "EX-04",
+      "optional": true,
+      "verdict": "USE_SAFER_ROUTE",
+      "title": "Staff override red works like a confirmed report",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [
+        {
+          "zoneId": "Z5",
+          "staffOverride": "red",
+          "untilMinutes": 60
+        }
+      ],
+      "reports": [],
+      "expected": {
+        "verdictText": "Use safer route",
+        "highlightedPath": "P04",
+        "greyPaths": [
+          "P03"
+        ],
+        "extraMinutes": 4,
+        "leaveEarly": false,
+        "causeZone": "Z5",
+        "notes": "No report, so no category: the cause line should read 'Flooding reported in Science and APM'."
+      }
+    },
+    {
+      "id": "EX-05",
+      "optional": true,
+      "verdict": "GO",
+      "title": "Expired staff override is ignored",
+      "trip": {
+        "from": "KK3",
+        "to": "FASS"
+      },
+      "zones": [
+        {
+          "zoneId": "Z5",
+          "staffOverride": "red",
+          "untilMinutes": -10
+        }
+      ],
+      "reports": [],
+      "expected": {
+        "verdictText": "Go.",
+        "highlightedPath": "P03",
+        "greyPaths": [],
+        "extraMinutes": 0,
+        "leaveEarly": false,
+        "causeZone": null,
+        "notes": "Override ended 10 min ago. Needs the live forecast at 15 mm or less (Home weather line), or Z2/Z4 turn yellow."
+      }
+    }
+  ]
+}
