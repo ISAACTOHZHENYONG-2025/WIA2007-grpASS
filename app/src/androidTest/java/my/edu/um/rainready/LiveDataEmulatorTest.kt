@@ -2,9 +2,7 @@ package my.edu.um.rainready
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
-import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.MemoryCacheSettings
@@ -21,6 +19,7 @@ import my.edu.um.rainready.data.SampleRouteChecker
 import my.edu.um.rainready.data.ZoneRulesRepository
 import my.edu.um.rainready.model.Verdict
 import my.edu.um.rainready.model.ZoneStatus
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,12 +29,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * The live data path against a local Firestore emulator: rows written the way the report flow writes
  * them (docs/DATA_LAYOUT.md) reach the map and the route verdict through the real listeners and
- * Jingying's rules. Skipped unless the emulator runs on the computer and the phone can reach it:
+ * Jingying's rules. Test seeding uses the emulator's owner token so real firestore.rules stay active
+ * while the app's listeners read unauthenticated. Skipped unless the emulator runs on the computer
+ * and the phone can reach it:
  *     firebase emulators:start --only firestore --project rainready-app
  *     adb reverse tcp:8080 tcp:8080   (the device's 127.0.0.1:8080 is then the computer's; emulator or USB phone)
  */
@@ -70,6 +74,34 @@ class LiveDataEmulatorTest {
             c.readTimeout = 5_000
             c.responseCode.also { c.disconnect() }
         }
+
+        private fun isoTimestamp(millis: Long): String =
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.format(Date(millis))
+
+        /** Writes a Firestore document via the emulator REST API as owner (bypasses security rules for seeding). */
+        private fun seedDoc(docPath: String, fields: JSONObject, updateMask: List<String> = emptyList()) {
+            val query = if (updateMask.isEmpty()) "" else updateMask.joinToString("&", prefix = "?") { "updateMask.fieldPaths=$it" }
+            val url = URL("http://$HOST:$PORT/v1/projects/$PROJECT/databases/(default)/documents/$docPath$query")
+            val c = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                connectTimeout = 5_000
+                readTimeout = 5_000
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer owner")
+                setRequestProperty("Content-Type", "application/json")
+            }
+            val body = JSONObject().put("fields", fields).toString().toByteArray(Charsets.UTF_8)
+            try {
+                c.outputStream.use { it.write(body) }
+                val code = c.responseCode
+                val err = if (code in 200..299) "" else c.errorStream?.bufferedReader()?.readText().orEmpty()
+                assertTrue("Emulator seed $docPath failed (HTTP $code): $err", code in 200..299)
+            } finally {
+                c.disconnect()
+            }
+        }
     }
 
     @Before
@@ -87,14 +119,22 @@ class LiveDataEmulatorTest {
 
     /** A report as the report flow writes it (Chen Xi's and zy's ReportRepository). */
     private fun writeReport(id: String, zone: String, status: String, confirmCount: Int, lat: Double, lng: Double) {
-        Tasks.await(
-            db.collection("reports").document(id).set(
-                mapOf(
-                    "reportId" to id, "zoneId" to zone, "category" to "flood", "note" to "Water at the entrance",
-                    "lat" to lat, "lng" to lng, "createdAt" to Timestamp.now(), "status" to status,
-                    "confirmCount" to confirmCount, "photoCount" to 1, "flagCount" to 0, "fixedAt" to null,
-                ),
-            ),
+        val now = isoTimestamp(System.currentTimeMillis())
+        seedDoc(
+            "reports/$id",
+            JSONObject()
+                .put("reportId", JSONObject().put("stringValue", id))
+                .put("zoneId", JSONObject().put("stringValue", zone))
+                .put("category", JSONObject().put("stringValue", "flood"))
+                .put("note", JSONObject().put("stringValue", "Water at the entrance"))
+                .put("lat", JSONObject().put("doubleValue", lat))
+                .put("lng", JSONObject().put("doubleValue", lng))
+                .put("createdAt", JSONObject().put("timestampValue", now))
+                .put("status", JSONObject().put("stringValue", status))
+                .put("confirmCount", JSONObject().put("integerValue", confirmCount.toString()))
+                .put("photoCount", JSONObject().put("integerValue", "1"))
+                .put("flagCount", JSONObject().put("integerValue", "0"))
+                .put("fixedAt", JSONObject().put("nullValue", JSONObject.NULL)),
         )
     }
 
@@ -113,9 +153,12 @@ class LiveDataEmulatorTest {
         assertTrue("connected, so the data is current", System.currentTimeMillis() - map.updatedAtMillis < 60_000)
 
         // Staff mark it fixed: the zone clears and the usual path is fine again.
-        Tasks.await(
-            db.collection("reports").document("R-test-1")
-                .update(mapOf("status" to "fixed", "fixedAt" to Timestamp.now())),
+        seedDoc(
+            "reports/R-test-1",
+            JSONObject()
+                .put("status", JSONObject().put("stringValue", "fixed"))
+                .put("fixedAt", JSONObject().put("timestampValue", isoTimestamp(System.currentTimeMillis()))),
+            updateMask = listOf("status", "fixedAt"),
         )
         withTimeout(20_000) { trip.check("KK8", "FSKTM").first { it?.verdict == Verdict.GO } }
         assertTrue(repo.map.first().reports.isEmpty())
@@ -134,10 +177,14 @@ class LiveDataEmulatorTest {
     @Test
     fun aStaffOverrideColoursTheZoneUntilItEnds() = runBlocking<Unit> {
         val repo = liveRepo()
-        val until = Timestamp(Date(System.currentTimeMillis() + 60 * 60 * 1000L))
-        Tasks.await(
-            db.collection("zones").document("Z6")
-                .set(mapOf("zoneId" to "Z6", "staffOverride" to "red", "staffOverrideUntil" to until, "updatedAt" to Timestamp.now())),
+        val now = System.currentTimeMillis()
+        seedDoc(
+            "zones/Z6",
+            JSONObject()
+                .put("zoneId", JSONObject().put("stringValue", "Z6"))
+                .put("staffOverride", JSONObject().put("stringValue", "red"))
+                .put("staffOverrideUntil", JSONObject().put("timestampValue", isoTimestamp(now + 60 * 60 * 1000L)))
+                .put("updatedAt", JSONObject().put("timestampValue", isoTimestamp(now))),
         )
         withTimeout(20_000) { repo.map.first { it.zoneStatus["Z6"] == ZoneStatus.FLOODED } }
         assertEquals(
@@ -147,7 +194,13 @@ class LiveDataEmulatorTest {
         )
 
         // Staff clear it.
-        Tasks.await(db.collection("zones").document("Z6").update(mapOf("staffOverride" to "", "updatedAt" to Timestamp.now())))
+        seedDoc(
+            "zones/Z6",
+            JSONObject()
+                .put("staffOverride", JSONObject().put("stringValue", ""))
+                .put("updatedAt", JSONObject().put("timestampValue", isoTimestamp(System.currentTimeMillis()))),
+            updateMask = listOf("staffOverride", "updatedAt"),
+        )
         withTimeout(20_000) { repo.map.first { it.zoneStatus["Z6"] == ZoneStatus.CLEAR } }
     }
 }
