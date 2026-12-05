@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
@@ -89,10 +90,11 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfiguration,
+                LocalActivity provides this@MainActivity,
                 // The translated context is not the activity, so screens that ask for a permission
                 // (location for the route check, camera for reports) need the activity named here.
                 LocalActivityResultRegistryOwner provides this@MainActivity,
+                LocalConfiguration provides localizedConfiguration,
             ) {
                 RainReadyTheme {
                     RainReadyApp()
