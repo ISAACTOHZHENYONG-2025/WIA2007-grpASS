@@ -131,6 +131,16 @@ Written when the GitHub robot (or admin "clean now" button) cleans up expired re
 | `wasConfirmed` | boolean | Whether the report reached confirmed status | `true` | FR3.3 |
 | `timeToFixMinutes` | number | Minutes from `createdAt` to `fixedAt` (null if never marked fixed) | `85` | FR3.3 |
 
+### 3.10 `zoneWarningCooldowns` (last rain warning per zone)
+Written only by the GitHub rain-warning robot (service account / Admin SDK), and only after FCM accepts the warning. Phones can read it but never write it (`firestore.rules`: read for valid zone IDs, `allow write: if false`), so Isaac's WorkManager backup check can see when the robot last warned a zone. One document per zone. Added 21 Nov 2026 (Ker Li, PR #14).
+
+| Field | Type | Meaning | Example | Requirement |
+| :--- | :--- | :--- | :--- | :--- |
+| `zoneId` (row name) | text | Zone ID (`Z1` to `Z10`), same as the document name | `Z6` | Rain-warning logic |
+| `lastWarningSentAt` | time (Firestore Timestamp) | Server time of the last rain warning FCM accepted for this zone. The robot skips the zone for 60 minutes after this | `2026-11-20 15:05` | Rain-warning logic |
+
+Note: no eventId field is stored here. The team's dedupe design (24 Nov) keeps eventId only in the FCM message data.
+
 ---
 
 ## 4. Stored inside the app as static files (LOCKED — Decision 5 = Option A)
