@@ -31,11 +31,13 @@ import androidx.navigation.compose.rememberNavController
 import com.google.firebase.firestore.FirebaseFirestore
 import my.edu.um.rainready.BuildConfig
 import my.edu.um.rainready.R
+import my.edu.um.rainready.data.AdminFeed
 import my.edu.um.rainready.data.CampusData
 import my.edu.um.rainready.data.HomeRepository
 import my.edu.um.rainready.data.MapRepository
 import my.edu.um.rainready.data.RouteChecker
 import my.edu.um.rainready.data.SampleRouteChecker
+import my.edu.um.rainready.data.StaffAdminRepository
 import my.edu.um.rainready.data.ZoneRulesRepository
 
 /** The four bottom-bar tabs from the Figma nav bar. */
@@ -125,7 +127,27 @@ fun RainReadyApp(
         ) {
             composable(Tab.HOME.route) {
                 val state by home.home.collectAsState(initial = null)
-                state?.let { HomeScreen(it, onChooseBuilding = { nav.navigate(Routes.ROUTE_CHECK) }) }
+                val noticesFlow = remember(homeRepository) {
+                    if (BuildConfig.SAMPLE_DATA || homeRepository != null) null
+                    else StaffAdminRepository().observeNotices(limit = 1)
+                }
+                val noticesFeed = noticesFlow
+                    ?.collectAsState(initial = AdminFeed(emptyList()))
+                    ?.value
+                state?.let {
+                    HomeScreen(
+                        state = it,
+                        onChooseBuilding = { nav.navigate(Routes.ROUTE_CHECK) },
+                        latestNotice = noticesFeed?.data?.firstOrNull(),
+                        onOpenNotices = {
+                            nav.navigate(Tab.NOTICES.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    )
+                }
             }
             composable(Tab.MAP.route) {
                 val state by map.map.collectAsState(initial = null)

@@ -53,6 +53,11 @@ data class ZoneOverrideSummary(
     val staffOverrideUntilMillis: Long?,
 )
 
+data class AdminFeed<T>(
+    val data: T,
+    val error: String? = null,
+)
+
 /**
  * Pure, unit-testable rules for the Staff Admin page (FR1.1, FR1.3, FR2.2, FR3.2, FR3.3, FR4.2).
  */
@@ -88,13 +93,16 @@ object StaffAdminRules {
         return Result.success(durationHours.coerceIn(1, MAX_OVERRIDE_HOURS))
     }
 
+    /** FR3.3: Cutoff epoch ms for 14-day photo cleanup (also used to bound the Firestore `createdAt` query). */
+    fun cleanupCutoffMillis(nowMillis: Long): Long = nowMillis - FOURTEEN_DAYS_MS
+
     /** FR3.3: Photos are eligible for cleanup 14 days after fixed, or 14 days after creation if never fixed. */
     fun isEligibleForPhotoCleanup(
         createdAtMillis: Long?,
         fixedAtMillis: Long?,
         nowMillis: Long,
     ): Boolean {
-        val cutoff = nowMillis - FOURTEEN_DAYS_MS
+        val cutoff = cleanupCutoffMillis(nowMillis)
         val reference = fixedAtMillis ?: createdAtMillis ?: return false
         return reference <= cutoff
     }
@@ -123,31 +131,41 @@ class StaffAdminRepository(
     }
 
     /** Live stream of `zones` overrides by zoneId so staff can see active overrides. */
-    fun observeZoneOverrides(): Flow<Map<String, ZoneOverrideSummary>> = callbackFlow {
+    fun observeZoneOverrides(): Flow<AdminFeed<Map<String, ZoneOverrideSummary>>> = callbackFlow {
+        var latest: Map<String, ZoneOverrideSummary> = emptyMap()
         val reg = db.collection("zones")
-            .addSnapshotListener { snapshot, _ ->
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(AdminFeed(latest, error.message ?: "Failed to load zone overrides."))
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
-                    val items = snapshot.documents.associate { doc ->
+                    latest = snapshot.documents.associate { doc ->
                         doc.id to ZoneOverrideSummary(
                             zoneId = doc.id,
                             staffOverride = doc.getString("staffOverride").orEmpty(),
                             staffOverrideUntilMillis = doc.getTimestamp("staffOverrideUntil")?.toDate()?.time,
                         )
                     }
-                    trySend(items)
+                    trySend(AdminFeed(latest))
                 }
             }
         awaitClose { reg.remove() }
     }
 
     /** Live stream of official notices, newest first (readable by everyone per FR4.2). */
-    fun observeNotices(limit: Long = 30): Flow<List<OfficialNotice>> = callbackFlow {
+    fun observeNotices(limit: Long = 30): Flow<AdminFeed<List<OfficialNotice>>> = callbackFlow {
+        var latest: List<OfficialNotice> = emptyList()
         val reg = db.collection("notices")
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .limit(limit)
-            .addSnapshotListener { snapshot, _ ->
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(AdminFeed(latest, error.message ?: "Failed to load notices."))
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
-                    val items = snapshot.documents.map { doc ->
+                    latest = snapshot.documents.map { doc ->
                         OfficialNotice(
                             noticeId = doc.id,
                             textEn = doc.getString("textEn").orEmpty(),
@@ -155,20 +173,25 @@ class StaffAdminRepository(
                             createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time,
                         )
                     }
-                    trySend(items)
+                    trySend(AdminFeed(latest))
                 }
             }
         awaitClose { reg.remove() }
     }
 
     /** Live stream of recent reports for staff moderation, newest first. */
-    fun observeReports(limit: Long = 50): Flow<List<AdminReportSummary>> = callbackFlow {
+    fun observeReports(limit: Long = 50): Flow<AdminFeed<List<AdminReportSummary>>> = callbackFlow {
+        var latest: List<AdminReportSummary> = emptyList()
         val reg = db.collection("reports")
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .limit(limit)
-            .addSnapshotListener { snapshot, _ ->
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(AdminFeed(latest, error.message ?: "Failed to load reports."))
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
-                    val items = snapshot.documents.map { doc ->
+                    latest = snapshot.documents.map { doc ->
                         AdminReportSummary(
                             reportId = doc.id,
                             zoneId = doc.getString("zoneId").orEmpty(),
@@ -182,7 +205,7 @@ class StaffAdminRepository(
                             fixedAtMillis = doc.getTimestamp("fixedAt")?.toDate()?.time,
                         )
                     }
-                    trySend(items)
+                    trySend(AdminFeed(latest))
                 }
             }
         awaitClose { reg.remove() }
@@ -291,7 +314,11 @@ class StaffAdminRepository(
      * (or created > 14 days ago if never fixed) and writes an anonymous summary to `stats/{id}`.
      */
     suspend fun runCleanupNow(nowMillis: Long = System.currentTimeMillis()): Result<CleanupSummary> = runCatching {
-        val reports = db.collection("reports").get().await()
+        val cutoffTimestamp = Timestamp(Date(StaffAdminRules.cleanupCutoffMillis(nowMillis)))
+        val reports = db.collection("reports")
+            .whereLessThanOrEqualTo("createdAt", cutoffTimestamp)
+            .get()
+            .await()
         val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur")
         }

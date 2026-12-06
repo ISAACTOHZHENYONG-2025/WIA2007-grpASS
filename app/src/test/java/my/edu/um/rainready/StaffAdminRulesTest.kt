@@ -52,6 +52,7 @@ class StaffAdminRulesTest {
         assertTrue(StaffAdminRules.isEligibleForPhotoCleanup(now - 20 * day, now - 14 * day, now))
         assertFalse(StaffAdminRules.isEligibleForPhotoCleanup(now - 13 * day, null, now))
         assertTrue(StaffAdminRules.isEligibleForPhotoCleanup(now - 15 * day, null, now))
+        assertEquals(now - 14 * day, StaffAdminRules.cleanupCutoffMillis(now))
     }
 
     @Test

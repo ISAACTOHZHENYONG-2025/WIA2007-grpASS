@@ -20,6 +20,8 @@
     <string name="home_your_zones">Your zones</string>
     <string name="home_no_zone_data">No reports yet for the zones you follow.</string>
     <string name="home_colour_legend">What do the colours mean?</string>
+    <string name="home_official_notice">Official notice</string>
+    <string name="home_view_all_notices">View all</string>
 
     <plurals name="banner_flooded_title">
         <item quantity="one">Flooding reported in %d zone</item>

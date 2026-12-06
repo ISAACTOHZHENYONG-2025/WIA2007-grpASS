@@ -31,6 +31,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -54,10 +56,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import my.edu.um.rainready.R
+import my.edu.um.rainready.data.AdminFeed
 import my.edu.um.rainready.data.AdminReportPhoto
 import my.edu.um.rainready.data.AdminReportSummary
 import my.edu.um.rainready.data.CampusData
@@ -153,16 +159,19 @@ fun StaffAdminScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.back),
+                    )
+                }
                 Text(
                     text = if (isMalay) "Admin Kakitangan" else "Staff Admin",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() },
                 )
-                OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(if (isMalay) "Kembali" else "Back")
-                }
             }
 
             if (checkingAccess) {
@@ -253,6 +262,21 @@ private fun CompactSpinner() {
 }
 
 @Composable
+private fun FeedErrorCard(message: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+@Composable
 private fun NoticesAdminSection(
     repository: StaffAdminRepository,
     isMalay: Boolean,
@@ -260,7 +284,9 @@ private fun NoticesAdminSection(
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val notices by repository.observeNotices().collectAsState(initial = emptyList())
+    val noticesFlow = remember(repository) { repository.observeNotices() }
+    val noticesFeed by noticesFlow.collectAsState(initial = AdminFeed(emptyList()))
+    val notices = noticesFeed.data
     var textEn by remember { mutableStateOf("") }
     var textMs by remember { mutableStateOf("") }
     var busyKey by remember { mutableStateOf<String?>(null) }
@@ -335,6 +361,8 @@ private fun NoticesAdminSection(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
+
+        noticesFeed.error?.let { FeedErrorCard(it) }
 
         notices.forEach { notice ->
             NoticeAdminCard(
@@ -434,7 +462,9 @@ private fun ZoneOverrideAdminSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val overrides by repository.observeZoneOverrides().collectAsState(initial = emptyMap())
+    val overridesFlow = remember(repository) { repository.observeZoneOverrides() }
+    val overridesFeed by overridesFlow.collectAsState(initial = AdminFeed(emptyMap()))
+    val overrides = overridesFeed.data
     var selectedZone by remember { mutableStateOf("Z1") }
     var selectedColour by remember { mutableStateOf("red") }
     var durationHours by remember { mutableIntStateOf(6) }
@@ -459,6 +489,8 @@ private fun ZoneOverrideAdminSection(
             },
             style = MaterialTheme.typography.bodyMedium,
         )
+
+        overridesFeed.error?.let { FeedErrorCard(it) }
 
         val zoneTitle = zoneLabels[selectedZone]?.let { "$selectedZone — $it" } ?: selectedZone
         val activeOverride = overrides[selectedZone]
@@ -632,7 +664,9 @@ private fun ReportsModerationSection(
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
-    val reports by repository.observeReports().collectAsState(initial = emptyList())
+    val reportsFlow = remember(repository) { repository.observeReports() }
+    val reportsFeed by reportsFlow.collectAsState(initial = AdminFeed(emptyList()))
+    val reports = reportsFeed.data
     var onlyFlagged by remember { mutableStateOf(false) }
 
     val filtered = if (onlyFlagged) reports.filter { it.flagCount > 0 } else reports
@@ -669,7 +703,11 @@ private fun ReportsModerationSection(
             }
         }
 
-        if (filtered.isEmpty()) {
+        reportsFeed.error?.let { errorMsg ->
+            item { FeedErrorCard(errorMsg) }
+        }
+
+        if (reportsFeed.error == null && filtered.isEmpty()) {
             item {
                 Text(
                     text = if (isMalay) "Tiada laporan untuk disemak." else "No reports to review.",
@@ -726,11 +764,12 @@ private fun ReportModerationCard(
             } else {
                 ""
             }
+            val displayedPhotoCount = photos?.size ?: report.photoCount
             Text(
                 text = if (isMalay) {
-                    "Pengesahan: ${report.confirmCount} · Foto: ${report.photoCount} · Bendera: ${report.flagCount}$hiddenSuffix"
+                    "Pengesahan: ${report.confirmCount} · Foto: $displayedPhotoCount · Bendera: ${report.flagCount}$hiddenSuffix"
                 } else {
-                    "Confirmations: ${report.confirmCount} · Photos: ${report.photoCount} · Flags: ${report.flagCount}$hiddenSuffix"
+                    "Confirmations: ${report.confirmCount} · Photos: $displayedPhotoCount · Flags: ${report.flagCount}$hiddenSuffix"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (report.flagCount >= 3) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,

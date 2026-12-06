@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import my.edu.um.rainready.R
+import my.edu.um.rainready.data.AdminFeed
 import my.edu.um.rainready.data.StaffAdminRepository
 import my.edu.um.rainready.data.StaffAdminRules
 import java.util.Date
@@ -34,7 +36,9 @@ fun NoticesScreen(
         context.getSharedPreferences("rainready_settings", Context.MODE_PRIVATE)
             .getString("language", "en") == "ms"
     }
-    val notices by repository.observeNotices().collectAsState(initial = emptyList())
+    val noticesFlow = remember(repository) { repository.observeNotices() }
+    val noticesFeed by noticesFlow.collectAsState(initial = AdminFeed(emptyList()))
+    val notices = noticesFeed.data
 
     Column(
         modifier = Modifier
@@ -48,7 +52,21 @@ fun NoticesScreen(
             style = MaterialTheme.typography.headlineMedium,
         )
 
-        if (notices.isEmpty()) {
+        noticesFeed.error?.let { errorMsg ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            ) {
+                Text(
+                    text = errorMsg,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+
+        if (noticesFeed.error == null && notices.isEmpty()) {
             Text(
                 text = if (isMalay) {
                     "Tiada notis rasmi kakitangan buat masa ini."

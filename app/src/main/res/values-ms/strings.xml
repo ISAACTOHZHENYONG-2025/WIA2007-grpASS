@@ -20,6 +20,8 @@
     <string name="home_your_zones">Zon anda</string>
     <string name="home_no_zone_data">Belum ada laporan untuk zon yang anda ikuti.</string>
     <string name="home_colour_legend">Apakah maksud warna?</string>
+    <string name="home_official_notice">Notis rasmi</string>
+    <string name="home_view_all_notices">Lihat semua</string>
 
     <plurals name="banner_flooded_title">
         <item quantity="other">Banjir dilaporkan di %d zon</item>

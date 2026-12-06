@@ -16,6 +16,8 @@ import {
   updateDoc,
   deleteDoc,
   collection,
+  query,
+  where,
   writeBatch,
   runTransaction,
   serverTimestamp,
@@ -584,5 +586,170 @@ describe("RainReady firestore.rules", () => {
     await assertSucceeds(getDoc(doc(student2Db, "reports", reportId, "photos", "p1")));
 
     await assertSucceeds(getDoc(doc(reporterDb, "reports_private", reportId)));
+  });
+
+  it("Staff Admin flows: notices, zone override, moderation, clear flags, delete photo/report, 14-day cleanup, and non-staff denial", async () => {
+    await seedStaff(testEnv);
+    const reporterDb = authedDb(testEnv, REPORTER_UID, REPORTER_EMAIL);
+    const student2Db = authedDb(testEnv, STUDENT2_UID, STUDENT2_EMAIL);
+    const staffDb = authedDb(testEnv, STAFF_UID, STAFF_EMAIL);
+
+    // 1. Notices: staff can post (EN required, MY optional) and delete; student cannot
+    const noticeRef = doc(staffDb, "notices", "notice-1");
+    await assertSucceeds(
+      setDoc(noticeRef, {
+        noticeId: "notice-1",
+        textEn: "Library walkway flooded",
+        textMs: "",
+        createdAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      setDoc(doc(student2Db, "notices", "notice-student"), {
+        noticeId: "notice-student",
+        textEn: "Fake notice",
+        textMs: "",
+        createdAt: serverTimestamp(),
+      })
+    );
+    await assertFails(deleteDoc(doc(student2Db, "notices", "notice-1")));
+    await assertSucceeds(deleteDoc(noticeRef));
+
+    // 2. Zone overrides: staff can set and clear; student cannot
+    const zoneRef = doc(staffDb, "zones", "Z6");
+    await assertSucceeds(
+      setDoc(zoneRef, {
+        zoneId: "Z6",
+        staffOverride: "red",
+        staffOverrideUntil: Timestamp.fromMillis(Date.now() + 6 * 60 * 60 * 1000),
+        updatedAt: serverTimestamp(),
+      })
+    );
+    await assertSucceeds(
+      setDoc(zoneRef, {
+        zoneId: "Z6",
+        staffOverride: "",
+        staffOverrideUntil: null,
+        updatedAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      setDoc(doc(student2Db, "zones", "Z6"), {
+        zoneId: "Z6",
+        staffOverride: "red",
+        staffOverrideUntil: null,
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    // 3. Moderation: confirm, mark fixed, clear flags batch, delete single photo, atomic delete report
+    const modId = "staff-admin-mod-1";
+    await assertSucceeds(addPr7SubmissionBatch(reporterDb, modId, 2).commit());
+    await assertSucceeds(flagTx(student2Db, modId, STUDENT2_UID));
+
+    // Confirm (matches StaffAdminRepository.confirmReport)
+    await assertSucceeds(
+      updateDoc(doc(staffDb, "reports", modId), { status: "confirmed", fixedAt: null })
+    );
+    // Mark fixed (matches StaffAdminRepository.markReportFixed)
+    await assertSucceeds(
+      updateDoc(doc(staffDb, "reports", modId), { status: "fixed", fixedAt: serverTimestamp() })
+    );
+    // Clear flags batch (matches StaffAdminRepository.clearFlags)
+    const flagsSnap = await getDocs(collection(staffDb, "reports", modId, "flags"));
+    const clearBatch = writeBatch(staffDb);
+    flagsSnap.forEach((d) => clearBatch.delete(d.ref));
+    clearBatch.update(doc(staffDb, "reports", modId), { flagCount: 0 });
+    await assertSucceeds(clearBatch.commit());
+    assert.equal((await adminGet(testEnv, "reports", modId)).get("flagCount"), 0);
+    assert.equal(await adminCount(testEnv, "reports", modId, "flags"), 0);
+
+    // Delete single photo (matches StaffAdminRepository.deletePhoto)
+    await assertFails(deleteDoc(doc(student2Db, "reports", modId, "photos", "p2")));
+    await assertSucceeds(deleteDoc(doc(staffDb, "reports", modId, "photos", "p2")));
+    assert.equal(await adminCount(testEnv, "reports", modId, "photos"), 1);
+
+    // Atomic delete report + subcollections + reports_private (matches StaffAdminRepository.deleteReport)
+    const delBatch = writeBatch(staffDb);
+    (await getDocs(collection(staffDb, "reports", modId, "photos"))).forEach((d) => delBatch.delete(d.ref));
+    (await getDocs(collection(staffDb, "reports", modId, "confirmations"))).forEach((d) => delBatch.delete(d.ref));
+    (await getDocs(collection(staffDb, "reports", modId, "flags"))).forEach((d) => delBatch.delete(d.ref));
+    delBatch.delete(doc(staffDb, "reports", modId));
+    delBatch.delete(doc(staffDb, "reports_private", modId));
+    await assertSucceeds(delBatch.commit());
+    assert.equal((await adminGet(testEnv, "reports", modId)).exists(), false);
+    assert.equal((await adminGet(testEnv, "reports_private", modId)).exists(), false);
+
+    // 4. 14-day photo cleanup query + stats write + idempotency (matches StaffAdminRepository.runCleanupNow)
+    const nowMs = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const oldId = "cleanup-old-15d";
+    const recentId = "cleanup-recent-5d";
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const adminDb = ctx.firestore();
+      await setDoc(doc(adminDb, "reports", oldId), {
+        ...buildReportData(oldId, 1),
+        status: "fixed",
+        createdAt: Timestamp.fromMillis(nowMs - 16 * dayMs),
+        fixedAt: Timestamp.fromMillis(nowMs - 15 * dayMs),
+      });
+      await setDoc(doc(adminDb, "reports", oldId, "photos", "p1"), {
+        photoId: "p1",
+        imageBase64: SAMPLE_IMAGE_BASE64,
+        widthPx: 1,
+        heightPx: 1,
+        createdAt: Timestamp.fromMillis(nowMs - 16 * dayMs),
+      });
+      await setDoc(doc(adminDb, "reports", recentId), {
+        ...buildReportData(recentId, 1),
+        status: "confirmed",
+        createdAt: Timestamp.fromMillis(nowMs - 5 * dayMs),
+        fixedAt: null,
+      });
+      await setDoc(doc(adminDb, "reports", recentId, "photos", "p1"), {
+        photoId: "p1",
+        imageBase64: SAMPLE_IMAGE_BASE64,
+        widthPx: 1,
+        heightPx: 1,
+        createdAt: Timestamp.fromMillis(nowMs - 5 * dayMs),
+      });
+    });
+
+    // Non-staff cannot write stats
+    await assertFails(
+      setDoc(doc(student2Db, "stats", oldId), { statId: oldId, zoneId: "Z1" })
+    );
+
+    const cutoffTs = Timestamp.fromMillis(nowMs - 14 * dayMs);
+    const eligibleSnap = await getDocs(
+      query(collection(staffDb, "reports"), where("createdAt", "<=", cutoffTs))
+    );
+    assert.deepEqual(eligibleSnap.docs.map((d) => d.id), [oldId]);
+
+    for (const d of eligibleSnap.docs) {
+      const photosSnap = await getDocs(collection(staffDb, "reports", d.id, "photos"));
+      assert.equal(photosSnap.size, 1);
+      const batch = writeBatch(staffDb);
+      photosSnap.forEach((p) => batch.delete(p.ref));
+      batch.set(doc(staffDb, "stats", d.id), {
+        statId: d.id,
+        zoneId: d.get("zoneId"),
+        category: d.get("category"),
+        date: "2026-11-20",
+        wasConfirmed: true,
+        timeToFixMinutes: 1440,
+        cleanedAt: serverTimestamp(),
+      });
+      await assertSucceeds(batch.commit());
+    }
+
+    // Old report photos deleted + stats created; recent report untouched
+    assert.equal(await adminCount(testEnv, "reports", oldId, "photos"), 0);
+    assert.equal((await adminGet(testEnv, "stats", oldId)).exists(), true);
+    assert.equal(await adminCount(testEnv, "reports", recentId, "photos"), 1);
+
+    // Second cleanup pass finds 0 photos to delete (idempotent)
+    const secondPhotos = await getDocs(collection(staffDb, "reports", oldId, "photos"));
+    assert.equal(secondPhotos.size, 0);
   });
 });

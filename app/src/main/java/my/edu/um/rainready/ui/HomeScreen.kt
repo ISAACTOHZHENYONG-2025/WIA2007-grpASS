@@ -1,6 +1,8 @@
 package my.edu.um.rainready.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,7 +33,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import my.edu.um.rainready.R
+import my.edu.um.rainready.data.OfficialNotice
 import my.edu.um.rainready.data.SampleHomeRepository
+import my.edu.um.rainready.data.StaffAdminRules
 import my.edu.um.rainready.model.HomeState
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.model.worstStatus
@@ -39,6 +45,7 @@ import my.edu.um.rainready.ui.components.style
 import my.edu.um.rainready.ui.theme.RainReadyTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import java.util.Date
 
 /**
  * Home screen from Figma "01 Home · rain" and "08 Home · no problems".
@@ -54,6 +61,8 @@ fun HomeScreen(
     onChooseBuilding: () -> Unit,
     modifier: Modifier = Modifier,
     onShowLegend: (() -> Unit)? = null,
+    latestNotice: OfficialNotice? = null,
+    onOpenNotices: (() -> Unit)? = null,
     clock: () -> Long = System::currentTimeMillis,
 ) {
     Column(
@@ -78,6 +87,10 @@ fun HomeScreen(
         }
 
         RouteCheckCard(onChooseBuilding)
+
+        latestNotice?.let { notice ->
+            OfficialNoticeHomeCard(notice = notice, onOpenNotices = onOpenNotices)
+        }
 
         StatusBanner(state, rememberIsStale(state.updatedAtMillis, clock))
 
@@ -187,6 +200,71 @@ private fun RouteCheckCard(onChooseBuilding: () -> Unit) {
                     )
                     Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
                 }
+            }
+        }
+    }
+}
+
+/** FR4.2: Latest official staff notice shown as a card on the Home screen. */
+@Composable
+private fun OfficialNoticeHomeCard(
+    notice: OfficialNotice,
+    onOpenNotices: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    val isMalay = stringResource(R.string.language_code) == "ms"
+    val body = StaffAdminRules.displayNoticeText(
+        textEn = notice.textEn,
+        textMs = notice.textMs,
+        isMalay = isMalay,
+    )
+    if (body.isBlank()) return
+
+    val cardModifier = if (onOpenNotices != null) {
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenNotices)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Card(
+        modifier = cardModifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_official_notice),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (onOpenNotices != null) {
+                    Text(
+                        text = stringResource(R.string.home_view_all_notices),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Text(text = body, style = MaterialTheme.typography.bodyMedium)
+            notice.createdAtMillis?.let { millis ->
+                val formatted = DateFormat.getMediumDateFormat(context).format(Date(millis)) +
+                    " · " + DateFormat.getTimeFormat(context).format(Date(millis))
+                Text(
+                    text = formatted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
