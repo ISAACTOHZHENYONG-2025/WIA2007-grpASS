@@ -51,6 +51,7 @@ object Routes {
     const val ROUTE_CHECK = "route_check"
     const val REPORT = "report"
     const val SIGN_IN = "sign_in"
+    const val STAFF_ADMIN = "staff_admin"
 }
 
 /**
@@ -138,12 +139,16 @@ fun RainReadyApp(
             composable(Tab.NOTICES.route) { NoticesScreen() }
             composable(Tab.SETTINGS.route) {
                 SettingsScreen(
-                    onSignIn = { nav.navigate(Routes.SIGN_IN) }
+                    onSignIn = { nav.navigate(Routes.SIGN_IN) },
+                    onOpenStaffAdmin = { nav.navigate(Routes.STAFF_ADMIN) },
                 )
             }
 
             composable(Routes.SIGN_IN) {
                 SignInScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.STAFF_ADMIN) {
+                StaffAdminScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.ROUTE_CHECK) {
                 val state by map.map.collectAsState(initial = null)
