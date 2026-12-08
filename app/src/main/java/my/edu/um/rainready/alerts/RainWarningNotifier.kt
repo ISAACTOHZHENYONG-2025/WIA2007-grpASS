@@ -31,6 +31,10 @@ object RainWarningNotifier {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    fun areNotificationsEnabled(context: Context): Boolean =
+        hasNotificationPermission(context) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return

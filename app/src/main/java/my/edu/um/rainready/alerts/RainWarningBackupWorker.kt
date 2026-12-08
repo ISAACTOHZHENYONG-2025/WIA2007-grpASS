@@ -9,6 +9,9 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import my.edu.um.rainready.BuildConfig
 import my.edu.um.rainready.data.FirestoreSetup
@@ -87,20 +90,23 @@ class RainWarningBackupWorker(
     }
 
     private suspend fun readRobotCooldowns(zones: Set<String>): Map<String, Long?> =
-        withContext(Dispatchers.IO) {
+        coroutineScope {
             runCatching {
                 FirestoreSetup.useEmulatorIfAsked()
                 val db = FirebaseFirestore.getInstance()
-                zones.associateWith { zoneId ->
-                    runCatching {
-                        val snap = Tasks.await(
-                            db.collection("zoneWarningCooldowns").document(zoneId).get(Source.SERVER),
-                            FIRESTORE_TIMEOUT_SECONDS,
-                            TimeUnit.SECONDS,
-                        )
-                        (snap.get("lastWarningSentAt") as? Timestamp)?.toDate()?.time
-                    }.getOrNull()
-                }
+                zones.map { zoneId ->
+                    async(Dispatchers.IO) {
+                        val timestamp = runCatching {
+                            val snap = Tasks.await(
+                                db.collection("zoneWarningCooldowns").document(zoneId).get(Source.SERVER),
+                                FIRESTORE_TIMEOUT_SECONDS,
+                                TimeUnit.SECONDS,
+                            )
+                            (snap.get("lastWarningSentAt") as? Timestamp)?.toDate()?.time
+                        }.getOrNull()
+                        zoneId to timestamp
+                    }
+                }.awaitAll().toMap()
             }.getOrElse { error ->
                 Log.w(TAG, "Could not read zoneWarningCooldowns; proceeding with backup check.", error)
                 emptyMap()

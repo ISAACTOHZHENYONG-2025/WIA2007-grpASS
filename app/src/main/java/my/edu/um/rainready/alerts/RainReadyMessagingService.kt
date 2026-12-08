@@ -44,8 +44,13 @@ class RainReadyMessagingService : FirebaseMessagingService() {
 
         val eventId = data["eventId"]?.trim().orEmpty()
         if (eventId.isNotEmpty()) {
+            val isTestZone = data["zoneId"]?.trim().equals("TEST", ignoreCase = true)
             val claimed = RainWarningDedupeStore.forContext(applicationContext)
-                .tryClaimEvent(eventId = eventId, isBackup = false)
+                .tryClaimEvent(
+                    eventId = eventId,
+                    isBackup = false,
+                    recordCooldown = !isTestZone,
+                )
             if (!claimed) {
                 Log.d(TAG, "Deduplicated FCM rain_warning eventId=$eventId")
                 return

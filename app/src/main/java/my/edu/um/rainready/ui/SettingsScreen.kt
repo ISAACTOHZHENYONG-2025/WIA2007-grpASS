@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -172,8 +173,12 @@ fun SettingsScreen(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val activity = LocalActivity.current
     var hasNotificationPermission by remember {
         mutableStateOf(RainWarningNotifier.hasNotificationPermission(context))
+    }
+    var notificationsEnabled by remember {
+        mutableStateOf(RainWarningNotifier.areNotificationsEnabled(context))
     }
     var triedPromptInSettings by remember { mutableStateOf(false) }
 
@@ -181,6 +186,7 @@ fun SettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasNotificationPermission = RainWarningNotifier.hasNotificationPermission(context)
+                notificationsEnabled = RainWarningNotifier.areNotificationsEnabled(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -191,6 +197,7 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasNotificationPermission = granted || RainWarningNotifier.hasNotificationPermission(context)
+        notificationsEnabled = RainWarningNotifier.areNotificationsEnabled(context)
         if (!hasNotificationPermission) {
             triedPromptInSettings = true
         }
@@ -324,7 +331,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        if (hasNotificationPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        if (notificationsEnabled) {
             Text(
                 text = if (isMalay) {
                     "Pemberitahuan amaran hujan diaktifkan."
@@ -343,23 +350,29 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Button(
-                onClick = {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (!hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Button(
+                    onClick = {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                ) {
+                    Text(
+                        if (isMalay) "Aktifkan pemberitahuan" else "Enable notifications"
+                    )
                 }
-            ) {
-                Text(
-                    if (isMalay) "Aktifkan pemberitahuan" else "Enable notifications"
-                )
             }
 
-            if (triedPromptInSettings) {
+            if (triedPromptInSettings || hasNotificationPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 OutlinedButton(
                     onClick = {
+                        val target = activity ?: context
                         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            if (activity == null) {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
                         }
-                        context.startActivity(intent)
+                        runCatching { target.startActivity(intent) }
                     }
                 ) {
                     Text(

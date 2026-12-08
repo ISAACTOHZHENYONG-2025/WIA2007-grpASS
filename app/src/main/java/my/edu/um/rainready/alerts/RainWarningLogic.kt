@@ -36,6 +36,7 @@ object RainWarningLogic {
     const val HOUR_MS = 60 * 60 * 1000L
     const val COOLDOWN_MS = 60 * 60 * 1000L
     const val ROBOT_GRACE_WINDOW_MS = 5 * 60 * 1000L
+    const val CLOCK_SKEW_TOLERANCE_MS = 60_000L
     const val DEDUPE_RETENTION_MS = 24 * 60 * 60 * 1000L
 
     const val NOTIFICATION_CHANNEL_ID = "rainready_rain_warnings"
@@ -174,7 +175,7 @@ object RainWarningLogic {
         return followedZones.all { zoneId ->
             val sentAt = robotLastSentByZoneMs[zoneId] ?: return@all false
             val elapsed = nowMs - sentAt
-            elapsed in 0 until graceWindowMs
+            elapsed in -CLOCK_SKEW_TOLERANCE_MS until graceWindowMs
         }
     }
 

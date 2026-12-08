@@ -8,6 +8,7 @@ interface AlertKeyValueStore {
     fun putStringSetSync(key: String, value: Set<String>)
     fun getLong(key: String, defaultValue: Long): Long
     fun putLongSync(key: String, value: Long)
+    fun removeSync(vararg keys: String)
     fun clearSync()
 }
 
@@ -26,6 +27,12 @@ class SharedPreferencesAlertStore(
 
     override fun putLongSync(key: String, value: Long) {
         prefs.edit().putLong(key, value).commit()
+    }
+
+    override fun removeSync(vararg keys: String) {
+        prefs.edit().apply {
+            keys.forEach(::remove)
+        }.commit()
     }
 
     override fun clearSync() {
@@ -60,12 +67,14 @@ class RainWarningDedupeStore(
     /**
      * Atomically claims [eventId] so only one notification is shown per storm event across FCM
      * topics and the WorkManager backup. When [isBackup] is true, also enforces the 60-minute
-     * local backup cooldown.
+     * local backup cooldown. When [recordCooldown] is true (default), records the alert timestamp
+     * so a subsequent backup check does not double-warn within 60 minutes on hour rollover.
      */
     fun tryClaimEvent(
         eventId: String,
         nowMs: Long = System.currentTimeMillis(),
         isBackup: Boolean = false,
+        recordCooldown: Boolean = true,
     ): Boolean {
         val trimmed = eventId.trim()
         if (trimmed.isEmpty()) return false
@@ -83,7 +92,7 @@ class RainWarningDedupeStore(
             events[trimmed] = nowMs
             val encoded = events.entries.map { (id, ts) -> "$id$ENTRY_SEPARATOR$ts" }.toSet()
             store.putStringSetSync(KEY_SEEN_EVENTS, encoded)
-            if (isBackup) {
+            if (recordCooldown) {
                 store.putLongSync(KEY_LAST_BACKUP_AT, nowMs)
             }
             return true
@@ -92,7 +101,7 @@ class RainWarningDedupeStore(
 
     fun clearAll() {
         synchronized(lock) {
-            store.clearSync()
+            store.removeSync(KEY_SEEN_EVENTS, KEY_LAST_BACKUP_AT)
         }
     }
 

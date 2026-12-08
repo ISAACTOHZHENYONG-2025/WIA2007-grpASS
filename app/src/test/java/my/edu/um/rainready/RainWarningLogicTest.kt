@@ -36,6 +36,7 @@ class RainWarningLogicTest {
     private class InMemoryAlertStore : AlertKeyValueStore {
         private val sets = mutableMapOf<String, Set<String>>()
         private val longs = mutableMapOf<String, Long>()
+        val extraFlags = mutableMapOf<String, Boolean>()
 
         override fun getStringSet(key: String): Set<String> = sets[key].orEmpty()
 
@@ -49,9 +50,17 @@ class RainWarningLogicTest {
             longs[key] = value
         }
 
+        override fun removeSync(vararg keys: String) {
+            keys.forEach { key ->
+                sets.remove(key)
+                longs.remove(key)
+            }
+        }
+
         override fun clearSync() {
             sets.clear()
             longs.clear()
+            extraFlags.clear()
         }
     }
 
@@ -213,22 +222,53 @@ class RainWarningLogicTest {
         assertTrue(store.isEventSeen(event1, now + 5 * min))
         assertFalse(store.tryClaimEvent(event1, nowMs = now + 5 * min, isBackup = true))
 
-        // Reverse order: backup wins first, then FCM is blocked.
-        assertTrue(store.tryClaimEvent(event2, nowMs = now + 10 * min, isBackup = true))
-        assertFalse(store.tryClaimEvent(event2, nowMs = now + 11 * min, isBackup = false))
+        // Reverse order (on a fresh store): backup wins first, then FCM is blocked.
+        val reverseStore = RainWarningDedupeStore(InMemoryAlertStore())
+        assertTrue(reverseStore.tryClaimEvent(event2, nowMs = now + 10 * min, isBackup = true))
+        assertFalse(reverseStore.tryClaimEvent(event2, nowMs = now + 11 * min, isBackup = false))
 
         // 60-min local backup cooldown blocks another backup for a new eventId within 60 min.
         val event3 = "rain_1795165200"
-        assertFalse(store.tryClaimEvent(event3, nowMs = now + 69 * min, isBackup = true))
-        assertTrue(store.tryClaimEvent(event3, nowMs = now + 70 * min, isBackup = true))
+        assertFalse(reverseStore.tryClaimEvent(event3, nowMs = now + 69 * min, isBackup = true))
+        assertTrue(reverseStore.tryClaimEvent(event3, nowMs = now + 70 * min, isBackup = true))
 
         // Pruning removes event1 after 24 hours.
         assertFalse(store.isEventSeen(event1, now + RainWarningLogic.DEDUPE_RETENTION_MS))
 
         // Clear resets everything.
+        reverseStore.clearAll()
+        assertFalse(reverseStore.isEventSeen(event2, now + 12 * min))
+        assertFalse(reverseStore.isBackupInCooldown(now + 12 * min))
+    }
+
+    @Test
+    fun dedupeStore_fcmCooldownBlocksRolloverBackupWithin60MinButNotNewFcmOrTestPush() {
+        val kv = InMemoryAlertStore().apply {
+            extraFlags[RainWarningDedupeStore.KEY_PERMISSION_PROMPTED] = true
+        }
+        val store = RainWarningDedupeStore(kv)
+        val fcmEvent1 = "rain_1795158000"
+        val rolloverEvent2 = "rain_1795161600"
+        val nextFcmEvent3 = "rain_1795165200"
+
+        // TEST push (recordCooldown = false) does not start the 60-min backup cooldown.
+        assertTrue(store.tryClaimEvent("rain_test", nowMs = now, isBackup = false, recordCooldown = false))
+        assertFalse(store.isBackupInCooldown(now + 5 * min))
+
+        // Real FCM push starts the 60-min backup cooldown.
+        assertTrue(store.tryClaimEvent(fcmEvent1, nowMs = now + 10 * min, isBackup = false, recordCooldown = true))
+        assertTrue(store.isBackupInCooldown(now + 62 * min))
+        // Backup cannot double-warn on hour rollover within 60 min of FCM warning.
+        assertFalse(store.tryClaimEvent(rolloverEvent2, nowMs = now + 62 * min, isBackup = true))
+        // A live FCM warning for a new eventId is NOT blocked by the local backup cooldown.
+        assertTrue(store.tryClaimEvent(nextFcmEvent3, nowMs = now + 63 * min, isBackup = false, recordCooldown = true))
+        // Backup is allowed again >= 60 min after the latest warning.
+        assertTrue(store.tryClaimEvent("rain_1795168800", nowMs = now + 123 * min, isBackup = true))
+
+        // clearAll preserves unrelated preference keys such as KEY_PERMISSION_PROMPTED.
         store.clearAll()
-        assertFalse(store.isEventSeen(event2, now + 12 * min))
-        assertFalse(store.isBackupInCooldown(now + 12 * min))
+        assertTrue(kv.extraFlags[RainWarningDedupeStore.KEY_PERMISSION_PROMPTED] == true)
+        assertFalse(store.isBackupInCooldown(now + 124 * min))
     }
 
     @Test
@@ -238,6 +278,21 @@ class RainWarningLogicTest {
             RainWarningLogic.shouldSuppressForRobotCooldown(
                 followedZones = followed,
                 robotLastSentByZoneMs = mapOf("Z1" to now - 4 * min, "Z6" to now - 60_000L),
+                nowMs = now,
+            ),
+        )
+        // Small negative clock skew (device up to 60s behind Firestore server time) still suppresses.
+        assertTrue(
+            RainWarningLogic.shouldSuppressForRobotCooldown(
+                followedZones = followed,
+                robotLastSentByZoneMs = mapOf("Z1" to now + 30_000L, "Z6" to now - 30_000L),
+                nowMs = now,
+            ),
+        )
+        assertFalse(
+            RainWarningLogic.shouldSuppressForRobotCooldown(
+                followedZones = followed,
+                robotLastSentByZoneMs = mapOf("Z1" to now + 61_000L, "Z6" to now - 30_000L),
                 nowMs = now,
             ),
         )
