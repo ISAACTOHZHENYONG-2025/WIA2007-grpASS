@@ -95,4 +95,13 @@
         <item quantity="one">%1$s disahkan oleh %2$d orang di %3$s</item>
         <item quantity="other">%1$s disahkan oleh %2$d orang di %3$s</item>
     </plurals>
+
+    <!-- Tindakan peta & dialog petunjuk warna / keselamatan banjir -->
+    <string name="map_report_button">Lapor</string>
+    <string name="legend_dialog_title">Warna zon &amp; keselamatan banjir</string>
+    <string name="legend_zones_heading">Maksud warna zon</string>
+    <string name="legend_pins_note">Pin kelabu ialah laporan belum disahkan dan tidak mengubah warna zon. Pin merah telah disahkan.</string>
+    <string name="legend_safety_heading">Panduan keselamatan banjir</string>
+    <string name="legend_disclaimer">Warna zon berdasarkan laporan pelajar, ramalan hujan dan tindihan kakitangan. Sentiasa ikut arahan rasmi UM.</string>
+    <string name="close">Tutup</string>
 </resources>

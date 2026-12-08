@@ -133,7 +133,7 @@ fun MapScreen(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 12.dp),
         ) {
-            Text("Report")
+            Text(stringResource(R.string.map_report_button))
         }
     }
 }

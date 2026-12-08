@@ -44,15 +44,17 @@ Every verdict says why using the report's category (for example "Fallen tree con
 
 **FR4.3 Leave-now alert.** The app shall tell the user to go, and which route to avoid, when a followed zone turns red or heavy rain is about to hit it. The scheduled GitHub job applies the red-zone rule to the reports and sends the push.
 
-## Module 5: AI and Risk (owner: Chen Xi)
+## Module 5: AI and Risk (originally Chen Xi; reassigned 8 Dec 2026 — see below)
 
 Each AI feature has a short written justification in the report: why AI adds value over a simple alternative, and what happens when it is wrong.
 
+**Reassignment (8 Dec 2026):** FR5.1 photo check and its accuracy test/justification were reassigned to Jingying; FR5.4 indicative flood-risk score and the NFR2 30-photo face-blur test/FR5.2 justification were reassigned to Emmanuel; EN/BM flood safety guidelines and the scope-cut record were reassigned to Isaac.
+
 **FR5.1 Photo check (AI).** The app shall suggest what the first photo shows (flood, fallen tree, blocked drain). The user can correct it or switch the check off and pick a category by hand. The AI sees only the blurred photo. A notice explains that the photo is checked by AI. If Google's free tier may use photos to improve its products, the check is opt-in.
 
-**FR5.2 Face blur (AI).** Before upload, faces are blurred on the phone. Number-plate blur is added only if time allows (best effort).
+**FR5.2 Face blur (AI).** Before upload, faces are blurred on the phone. Optional number-plate blur was officially cut on 7–8 Dec 2026 and deferred to future work; face blur ships as a core feature.
 
-**FR5.3 "Is it safe?" chatbot (AI, optional).** Decision on Mon 7 Dec: built only if the route check, admin page and Malay text are done. The user can ask in English or Malay whether a place is safe. The chatbot is a thin add-on over the same zone and route data: it answers only from the current map and the safety guidelines, says "I don't know" otherwise, points to official notices, and never calls a red zone safe. It needs internet and says so when offline.
+**FR5.3 "Is it safe?" chatbot (AI, optional — cut 7–8 Dec 2026).** Officially cut on 7–8 Dec 2026 per the agreed cut order to protect core integration before the 20 Dec feature freeze, and moved to future work. Originally scoped as an English/Malay thin add-on over the current map, safety guidelines, and official notices.
 
 **FR5.4 Flood-risk score.** The app shall compute an "indicative" score from forecast rain and a zone's ground level (rule-based, not AI):
 
@@ -89,3 +91,8 @@ Module 5 has three required features (FR5.1, FR5.2, FR5.4) without the chatbot.
 ## Not included
 
 An iPhone version (the team has no Mac, and the brief does not ask for one); haze (dropped); non-rain blockages such as construction or events (outside SDG 13.1); a profile page; 3D map; live pedestrian routing; timetable data; Park smart (bonus only if time is left).
+
+**Scope cuts decided 7–8 Dec 2026:**
+- **FR5.3 "Is it safe?" chatbot (AI, optional):** cut to keep focus on core integration, testing, and bilingual coverage before the 20 Dec feature freeze (recorded as future work).
+- **Number-plate blur (FR5.2 best-effort add-on):** cut; on-device face blur remains required and core.
+- **Onboarding polish:** cut per the cut order; the Home "What do the colours mean?" legend and flood safety guidelines dialog covers zone/colour guidance directly.

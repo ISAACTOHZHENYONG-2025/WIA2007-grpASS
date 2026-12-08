@@ -96,4 +96,13 @@
         <item quantity="one">%1$s confirmed by %2$d person in %3$s</item>
         <item quantity="other">%1$s confirmed by %2$d people in %3$s</item>
     </plurals>
+
+    <!-- Map action & Home colour legend / flood safety dialog -->
+    <string name="map_report_button">Report</string>
+    <string name="legend_dialog_title">Zone colours &amp; flood safety</string>
+    <string name="legend_zones_heading">What the colours mean</string>
+    <string name="legend_pins_note">Grey pins are unconfirmed reports and do not change zone colours. Red pins are confirmed.</string>
+    <string name="legend_safety_heading">Flood safety guidelines</string>
+    <string name="legend_disclaimer">Zone colours are based on student reports, forecasts, and staff overrides. Always follow official UM instructions.</string>
+    <string name="close">Close</string>
 </resources>
