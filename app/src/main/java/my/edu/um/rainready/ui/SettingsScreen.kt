@@ -74,7 +74,10 @@ private fun readZoneOptions(context: Context): List<ZoneOption> {
 }
 
 @Composable
-fun SettingsScreen(onSignIn: () -> Unit = {}) {
+fun SettingsScreen(
+    onSignIn: () -> Unit = {},
+    onOpenStaffAdmin: () -> Unit = {},
+) {
     val context = LocalContext.current
     val preferences = remember {
         context.getSharedPreferences(SETTINGS_FILE, Context.MODE_PRIVATE)
@@ -186,6 +189,12 @@ fun SettingsScreen(onSignIn: () -> Unit = {}) {
                     if (isMalay) "Akses kakitangan diaktifkan"
                     else "Staff access enabled"
                 )
+                Button(onClick = onOpenStaffAdmin) {
+                    Text(
+                        if (isMalay) "Buka Admin Kakitangan"
+                        else "Open Staff Admin"
+                    )
+                }
             }
 
             OutlinedButton(onClick = { UmAuth.signOut() }) {
