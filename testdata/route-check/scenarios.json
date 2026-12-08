@@ -42,9 +42,9 @@
         "highlightedPath": "P14",
         "greyPaths": [],
         "extraMinutes": 0,
-        "leaveEarly": true,
+        "leaveEarly": false,
         "causeZone": "Z6",
-        "notes": "Yellow comes from a staff override, because the rain forecast is live and cannot be seeded. Z6 is low ground, so the app shows 'Leave 10 minutes early' with the heavy-rain wording. Record whether that wording fits a staff caution. If the live forecast is 5 mm or more, Z8 (also low) turns yellow too and may be named as the cause instead of Z6; the verdict stays the same."
+        "notes": "Yellow comes from a staff override, because the rain forecast is live and cannot be seeded. The app says 'Leave 10 minutes early' only when heavy rain is forecast on low ground (changed in PR #23), so this staff caution shows no leave-early line. If the live forecast is 5 mm or more, Z8 (also low) turns yellow for the rain: then the line does show and Z8 may be named as the cause instead of Z6; the verdict stays the same."
       }
     },
     {
@@ -236,7 +236,7 @@
         "extraMinutes": 4,
         "leaveEarly": false,
         "causeZone": "Z5",
-        "notes": "No report, so no category: the cause line should read 'Flooding reported in Science and APM'."
+        "notes": "No report, so no category and no separate cause line: the text above it should read 'Your usual path crosses Science and APM, which is not safe to walk through.' Record whether a staff closure needs its own cause line."
       }
     },
     {
