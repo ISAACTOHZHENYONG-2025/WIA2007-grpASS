@@ -1,6 +1,12 @@
 package my.edu.um.rainready.ui
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +35,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import my.edu.um.rainready.BuildConfig
 import my.edu.um.rainready.UmAuth
+import my.edu.um.rainready.alerts.RainWarningDedupeStore
+import my.edu.um.rainready.alerts.RainWarningNotifier
+import my.edu.um.rainready.alerts.RainWarningScheduler
+import my.edu.um.rainready.alerts.ZoneTopicSync
 import org.json.JSONObject
 import java.util.Locale
 
@@ -153,6 +168,32 @@ fun SettingsScreen(
 
         followedZones = updated
         preferences.edit().putStringSet(ZONES_KEY, updated.toSet()).apply()
+        ZoneTopicSync.syncFromPreferences(context.applicationContext)
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasNotificationPermission by remember {
+        mutableStateOf(RainWarningNotifier.hasNotificationPermission(context))
+    }
+    var triedPromptInSettings by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotificationPermission = RainWarningNotifier.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasNotificationPermission = granted || RainWarningNotifier.hasNotificationPermission(context)
+        if (!hasNotificationPermission) {
+            triedPromptInSettings = true
+        }
     }
 
     Column(
@@ -272,6 +313,114 @@ fun SettingsScreen(
                     )
 
                     Text("${zone.id}: ${zone.name}")
+                }
+            }
+        }
+
+        HorizontalDivider()
+
+        Text(
+            text = if (isMalay) "Pemberitahuan" else "Notifications",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        if (hasNotificationPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Text(
+                text = if (isMalay) {
+                    "Pemberitahuan amaran hujan diaktifkan."
+                } else {
+                    "Rain warning notifications enabled."
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            Text(
+                text = if (isMalay) {
+                    "Pemberitahuan amaran hujan dimatikan. Aktifkan untuk menerima amaran hujan lebat."
+                } else {
+                    "Rain warning notifications are off. Enable them to receive heavy rain alerts."
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Button(
+                onClick = {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            ) {
+                Text(
+                    if (isMalay) "Aktifkan pemberitahuan" else "Enable notifications"
+                )
+            }
+
+            if (triedPromptInSettings) {
+                OutlinedButton(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        }
+                        context.startActivity(intent)
+                    }
+                ) {
+                    Text(
+                        if (isMalay) "Buka tetapan pemberitahuan" else "Open notification settings"
+                    )
+                }
+            }
+        }
+
+        if (BuildConfig.DEBUG) {
+            var debugStatus by remember { mutableStateOf("") }
+
+            HorizontalDivider()
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Rain warning backup (Debug)",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Button(
+                        onClick = {
+                            RainWarningScheduler.triggerOneTimeBackupCheck(context.applicationContext)
+                            debugStatus = "Queued live backup check."
+                        }
+                    ) {
+                        Text("Run backup check now")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            RainWarningScheduler.triggerOneTimeBackupCheck(
+                                context = context.applicationContext,
+                                simulatedMm = 20.0,
+                                skipRobotCooldown = true,
+                            )
+                            debugStatus = "Queued simulated >15 mm backup check."
+                        }
+                    ) {
+                        Text("Simulate >15 mm backup")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            RainWarningDedupeStore.forContext(context.applicationContext).clearAll()
+                            debugStatus = "Cleared local rain-warning dedupe state."
+                        }
+                    ) {
+                        Text("Clear local dedupe")
+                    }
+
+                    if (debugStatus.isNotEmpty()) {
+                        Text(
+                            text = debugStatus,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         }

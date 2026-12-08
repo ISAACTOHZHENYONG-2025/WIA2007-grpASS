@@ -96,4 +96,8 @@
         <item quantity="one">%1$s confirmed by %2$d person in %3$s</item>
         <item quantity="other">%1$s confirmed by %2$d people in %3$s</item>
     </plurals>
+
+    <!-- Rain warning notifications (FR4.1) -->
+    <string name="rain_warning_channel_name">Rain warnings</string>
+    <string name="rain_warning_channel_desc">Heavy rain forecast warnings for your followed campus zones.</string>
 </resources>
