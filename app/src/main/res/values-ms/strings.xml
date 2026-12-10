@@ -108,4 +108,42 @@
     <string name="legend_safety_heading">Panduan keselamatan banjir</string>
     <string name="legend_disclaimer">Warna zon berdasarkan laporan pelajar, ramalan hujan dan tindihan kakitangan. Sentiasa ikut arahan rasmi UM.</string>
     <string name="close">Tutup</string>
+
+    <!-- Skrin lapor bahaya & kad pengesahan -->
+    <string name="report_title">Lapor Bahaya Kampus</string>
+    <string name="report_step_location">1. Lokasi</string>
+    <string name="report_use_location">Guna lokasi saya</string>
+    <string name="report_refresh_location">Kemas kini lokasi saya</string>
+    <string name="report_getting_location">Mendapatkan lokasi…</string>
+    <string name="report_location_captured">Lokasi berjaya direkodkan</string>
+    <string name="report_location_permission_required">Benarkan lokasi tepat untuk melaporkan bahaya.</string>
+    <string name="report_location_failed">Tidak dapat mengesan lokasi anda. Cuba lagi.</string>
+    <string name="report_step_category">2. Kategori Bahaya</string>
+    <string name="report_note_label">Nota ringkas (pilihan, maks 300 aksara)</string>
+    <string name="report_step_photos">3. Foto (1–3, wajah dikaburkan sebelum muat naik)</string>
+    <string name="report_blurring">Mengaburkan…</string>
+    <string name="report_add_photos">Tambah atau lepaskan foto (%d/3)</string>
+    <string name="report_max_photos">Hanya sehingga 3 foto boleh dilampirkan.</string>
+    <string name="report_photo_failed">Tidak dapat menyediakan foto. Cuba foto lain atau kosongkan pilihan.</string>
+    <string name="report_clear_photos">Kosongkan Foto</string>
+    <string name="report_blurred_preview">Pratonton dikaburkan %s</string>
+    <string name="report_submit_button">Hantar Laporan</string>
+    <string name="report_submit_failed">Gagal menghantar laporan.</string>
+    <string name="report_err_location_off">Hidupkan lokasi peranti, kemudian cuba lagi.</string>
+    <string name="report_err_location_timeout">Tidak dapat mengesan lokasi anda. Cuba lagi di luar bangunan.</string>
+    <string name="report_err_outside_um">Anda perlu berada di dalam kampus UM untuk menghantar laporan.</string>
+    <string name="report_err_outside_zones">Lokasi anda di luar zon kampus yang dipetakan. Cuba lagi dari dalam kampus.</string>
+
+    <string name="confirm_status">Status: %1$s (%2$d / 3 pengesahan)</string>
+    <string name="confirm_status_unconfirmed">belum disahkan</string>
+    <string name="confirm_status_confirmed">disahkan</string>
+    <string name="confirm_status_fixed">selesai</string>
+    <string name="confirm_by_staff">Disahkan oleh kakitangan.</string>
+    <string name="confirm_recorded">Terima kasih! Pengesahan direkodkan (%d/3).</string>
+    <string name="confirm_failed">Tidak dapat mengesahkan laporan.</string>
+    <string name="confirm_button_confirmed">Disahkan</string>
+    <string name="confirm_button_still_flooded">Masih banjir</string>
+    <string name="flag_recorded">Foto dibenderakan untuk semakan kakitangan.</string>
+    <string name="flag_failed">Tidak dapat membenderakan foto.</string>
+    <string name="flag_button">Lapor masalah</string>
 </resources>

@@ -109,4 +109,42 @@
     <string name="legend_safety_heading">Flood safety guidelines</string>
     <string name="legend_disclaimer">Zone colours are based on student reports, forecasts, and staff overrides. Always follow official UM instructions.</string>
     <string name="close">Close</string>
+
+    <!-- Report hazard screen (Lapor) & confirmation card -->
+    <string name="report_title">Report a Campus Hazard</string>
+    <string name="report_step_location">1. Location</string>
+    <string name="report_use_location">Use my location</string>
+    <string name="report_refresh_location">Refresh my location</string>
+    <string name="report_getting_location">Getting location…</string>
+    <string name="report_location_captured">Location captured</string>
+    <string name="report_location_permission_required">Allow precise location to report a hazard.</string>
+    <string name="report_location_failed">Could not get your location. Try again.</string>
+    <string name="report_step_category">2. Hazard Category</string>
+    <string name="report_note_label">Short note (optional, max 300 chars)</string>
+    <string name="report_step_photos">3. Photos (1–3, faces blurred before upload)</string>
+    <string name="report_blurring">Blurring…</string>
+    <string name="report_add_photos">Add or drop photos (%d/3)</string>
+    <string name="report_max_photos">Only up to 3 photos can be attached.</string>
+    <string name="report_photo_failed">Could not prepare the photo. Try another photo or clear the selection.</string>
+    <string name="report_clear_photos">Clear Photos</string>
+    <string name="report_blurred_preview">Blurred preview %s</string>
+    <string name="report_submit_button">Submit Report</string>
+    <string name="report_submit_failed">Failed to submit report.</string>
+    <string name="report_err_location_off">Turn on device location, then try again.</string>
+    <string name="report_err_location_timeout">Could not get your location. Try again outdoors.</string>
+    <string name="report_err_outside_um">You need to be on UM campus to submit a report.</string>
+    <string name="report_err_outside_zones">Your location is outside the mapped campus zones. Try again from campus.</string>
+
+    <string name="confirm_status">Status: %1$s (%2$d / 3 confirmations)</string>
+    <string name="confirm_status_unconfirmed">unconfirmed</string>
+    <string name="confirm_status_confirmed">confirmed</string>
+    <string name="confirm_status_fixed">fixed</string>
+    <string name="confirm_by_staff">Confirmed by staff.</string>
+    <string name="confirm_recorded">Thanks! Confirmation recorded (%d/3).</string>
+    <string name="confirm_failed">Could not confirm report.</string>
+    <string name="confirm_button_confirmed">Confirmed</string>
+    <string name="confirm_button_still_flooded">Still flooded</string>
+    <string name="flag_recorded">Photo flagged for staff review.</string>
+    <string name="flag_failed">Could not flag photo.</string>
+    <string name="flag_button">Report a problem</string>
 </resources>

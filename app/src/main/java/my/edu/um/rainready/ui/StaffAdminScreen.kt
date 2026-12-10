@@ -68,6 +68,7 @@ import my.edu.um.rainready.data.AdminReportSummary
 import my.edu.um.rainready.data.CampusData
 import my.edu.um.rainready.data.OfficialNotice
 import my.edu.um.rainready.data.StaffAdminRepository
+import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.model.zoneStatusOf
 import my.edu.um.rainready.ui.components.ZoneBadge
@@ -488,7 +489,9 @@ private fun ZoneOverrideAdminSection(
 
         overridesFeed.error?.let { FeedErrorCard(it) }
 
-        val zoneTitle = zoneLabels[selectedZone]?.let { "$selectedZone — $it" } ?: selectedZone
+        val zoneTitle = zoneLabels[selectedZone]?.let {
+            "$selectedZone — ${LocalizedZoneText.zoneLabel(selectedZone, it, isMalay)}"
+        } ?: selectedZone
         val activeOverride = overrides[selectedZone]
         val activeStatus = activeOverride
             ?.takeIf { it.staffOverride.isNotBlank() && (it.staffOverrideUntilMillis == null || it.staffOverrideUntilMillis > System.currentTimeMillis()) }

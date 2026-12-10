@@ -4,6 +4,8 @@ import android.content.Context
 import android.view.Gravity
 import androidx.compose.ui.graphics.toArgb
 import com.google.gson.JsonObject
+import my.edu.um.rainready.R
+import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.LonLat
 import my.edu.um.rainready.model.MapState
 import my.edu.um.rainready.model.ZoneStatus
@@ -79,6 +81,7 @@ internal class CampusMapView(
     private var map: MapLibreMap? = null
     private var style: Style? = null
     private var latest: MapState? = null
+    private var latestLabelContext: Context = context
     private var route: Pair<List<LonLat>?, List<List<LonLat>>>? = null
 
     init {
@@ -89,7 +92,7 @@ internal class CampusMapView(
             map.setStyle(Style.Builder().fromUri(STYLE_URL)) { loaded ->
                 style = loaded
                 addLayers(loaded)
-                latest?.let { render(it) }
+                latest?.let { render(it, latestLabelContext) }
                 route?.let { (main, others) -> showRoute(main, others) }
             }
         }
@@ -145,9 +148,12 @@ internal class CampusMapView(
     }
 
     /** Shows the latest zone statuses and pins. Safe to call before the style has loaded. */
-    fun render(state: MapState) {
+    fun render(state: MapState, labelContext: Context = context) {
         latest = state
+        latestLabelContext = labelContext
         val s = style ?: return
+        val lang = labelContext.getString(R.string.language_code)
+        val isMalay = lang == "ms"
 
         val zoneFeatures = ArrayList<Feature>(zones.size)
         val labelFeatures = ArrayList<Feature>(zones.size)
@@ -158,9 +164,10 @@ internal class CampusMapView(
             props.addProperty("status", status.key)
             zoneFeatures += Feature.fromGeometry(z.geometry(), props)
 
-            val image = "zone-label-$id-${status.key}"
+            val image = "zone-label-$lang-$id-${status.key}"
             if (s.getImage(image) == null) {
-                s.addImage(image, images.zoneLabel(z.getStringProperty("label") ?: id, status, context.getString(status.style().word)))
+                val zoneLabelText = LocalizedZoneText.zoneLabel(id, z.getStringProperty("label") ?: id, isMalay)
+                s.addImage(image, images.zoneLabel(zoneLabelText, status, labelContext.getString(status.style().word)))
             }
             val label = JsonObject().apply {
                 addProperty("image", image)

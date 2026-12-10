@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import my.edu.um.rainready.R
 import my.edu.um.rainready.data.ReportRepository
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.MultiPolygon
@@ -26,19 +27,19 @@ internal suspend fun currentReportLocation(
 ): ReportLocation {
     val manager = context.getSystemService(LocationManager::class.java)
     check(manager != null && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-        "Turn on device location, then try again."
+        context.getString(R.string.report_err_location_off)
     }
     val location = withTimeoutOrNull(15_000) { currentGpsFix(context, manager) }
-        ?: error("Could not get your location. Try again outdoors.")
+        ?: error(context.getString(R.string.report_err_location_timeout))
     val latitude = location.latitude
     val longitude = location.longitude
     check(repository.isInsideUm(latitude, longitude)) {
-        "You need to be on UM campus to submit a report."
+        context.getString(R.string.report_err_outside_um)
     }
     val zoneId = withContext(Dispatchers.IO) {
         val zones = context.assets.open("zones.geojson").bufferedReader().use { it.readText() }
         campusZoneAt(zones, Point.fromLngLat(longitude, latitude))
-    } ?: error("Your location is outside the mapped campus zones. Try again from campus.")
+    } ?: error(context.getString(R.string.report_err_outside_zones))
     return ReportLocation(zoneId, latitude, longitude)
 }
 

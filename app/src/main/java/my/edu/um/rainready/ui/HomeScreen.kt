@@ -37,6 +37,7 @@ import my.edu.um.rainready.data.OfficialNotice
 import my.edu.um.rainready.data.SampleHomeRepository
 import my.edu.um.rainready.data.StaffAdminRules
 import my.edu.um.rainready.model.HomeState
+import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.model.worstStatus
 import my.edu.um.rainready.ui.components.ZoneCard
@@ -65,6 +66,7 @@ fun HomeScreen(
     onOpenNotices: (() -> Unit)? = null,
     clock: () -> Long = System::currentTimeMillis,
 ) {
+    val isMalay = stringResource(R.string.language_code) == "ms"
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -155,7 +157,11 @@ fun HomeScreen(
                 )
             } else {
                 visibleZones.forEach {
-                    ZoneCard(it.name, it.detail, it.status)
+                    ZoneCard(
+                        name = LocalizedZoneText.zoneLabel(it.id, it.name, isMalay),
+                        detail = LocalizedZoneText.zoneDetail(it.detail, isMalay),
+                        status = it.status,
+                    )
                 }
             }
         }
@@ -284,6 +290,7 @@ private fun rainLine(mm: Double?): String = when {
  */
 @Composable
 private fun StatusBanner(state: HomeState, stale: Boolean) {
+    val isMalay = stringResource(R.string.language_code) == "ms"
     val time = timeText(state.updatedAtMillis)
     val flooded = state.zones.filter { it.status == ZoneStatus.FLOODED }
     val caution = state.zones.filter { it.status == ZoneStatus.CAUTION }
@@ -304,11 +311,19 @@ private fun StatusBanner(state: HomeState, stale: Boolean) {
         when (worst) {
             ZoneStatus.FLOODED -> {
                 title = pluralStringResource(R.plurals.banner_flooded_title, flooded.size, flooded.size)
-                body = stringResource(R.string.banner_zones_updated, flooded.joinToString(", ") { it.name }, time)
+                body = stringResource(
+                    R.string.banner_zones_updated,
+                    flooded.joinToString(", ") { LocalizedZoneText.zoneLabel(it.id, it.name, isMalay) },
+                    time,
+                )
             }
             ZoneStatus.CAUTION -> {
                 title = pluralStringResource(R.plurals.banner_caution_title, caution.size, caution.size)
-                body = stringResource(R.string.banner_zones_updated, caution.joinToString(", ") { it.name }, time)
+                body = stringResource(
+                    R.string.banner_zones_updated,
+                    caution.joinToString(", ") { LocalizedZoneText.zoneLabel(it.id, it.name, isMalay) },
+                    time,
+                )
             }
             ZoneStatus.CLEAR -> {
                 title = stringResource(R.string.banner_clear_title)
