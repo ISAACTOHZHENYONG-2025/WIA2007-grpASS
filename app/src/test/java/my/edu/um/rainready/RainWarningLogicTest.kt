@@ -208,6 +208,16 @@ class RainWarningLogicTest {
     }
 
     @Test
+    fun shouldClaimFcmEvent_skipsTestZoneAndBlankEventId() {
+        assertFalse(RainWarningLogic.shouldClaimFcmEvent("TEST", "rain_1795158000"))
+        assertFalse(RainWarningLogic.shouldClaimFcmEvent(" test ", "rain_1795158000"))
+        assertFalse(RainWarningLogic.shouldClaimFcmEvent("Z6", ""))
+        assertFalse(RainWarningLogic.shouldClaimFcmEvent("Z6", null))
+        assertTrue(RainWarningLogic.shouldClaimFcmEvent("Z6", "rain_1795158000"))
+        assertTrue(RainWarningLogic.shouldClaimFcmEvent(null, "rain_1795158000"))
+    }
+
+    @Test
     fun dedupeStore_handlesBurstFcmBackupRaceCooldownPruningAndClear() {
         val store = RainWarningDedupeStore(InMemoryAlertStore())
         val event1 = "rain_1795158000"

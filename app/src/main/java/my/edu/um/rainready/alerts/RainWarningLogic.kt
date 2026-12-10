@@ -161,6 +161,15 @@ object RainWarningLogic {
     }
 
     /**
+     * `TEST` pushes (from manual `test_topic` runs) must not claim `eventId` in the dedupe store,
+     * otherwise a test push during real heavy rain would suppress the real warning for that hour.
+     */
+    fun shouldClaimFcmEvent(zoneId: String?, eventId: String?): Boolean {
+        if (zoneId?.trim().equals("TEST", ignoreCase = true)) return false
+        return !eventId.isNullOrBlank()
+    }
+
+    /**
      * Suppresses the backup check only when ALL effective followed zones were warned by the robot
      * within [graceWindowMs] (default 5 min), meaning the robot's FCM push is likely in flight.
      * Missing, unreadable, or older timestamps allow the phone backup to proceed.
