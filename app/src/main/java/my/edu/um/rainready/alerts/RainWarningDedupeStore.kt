@@ -114,7 +114,7 @@ class RainWarningDedupeStore(
             val id = entry.substring(0, sep)
             val ts = entry.substring(sep + 1).toLongOrNull() ?: continue
             val age = nowMs - ts
-            if (age in 0 until RainWarningLogic.DEDUPE_RETENTION_MS) {
+            if (age in -RainWarningLogic.CLOCK_SKEW_TOLERANCE_MS until RainWarningLogic.DEDUPE_RETENTION_MS) {
                 kept[id] = ts
             }
         }

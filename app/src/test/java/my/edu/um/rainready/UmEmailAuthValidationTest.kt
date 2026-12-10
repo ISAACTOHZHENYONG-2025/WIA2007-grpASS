@@ -1,6 +1,5 @@
 package my.edu.um.rainready
 
-import my.edu.um.rainready.data.ReportRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -9,17 +8,11 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * Pure JVM unit tests for FR1.3 & NFR2 UM email domain validation ([ReportRepository.isUmEmail])
- * and EN/BM auth feedback localization (`SignInScreenKt.translateAuthMessage`).
- *
- * Note on [UmAuth]: `UmAuth` eagerly initializes `FirebaseAuth.getInstance()` in its object
- * initializer and calls `android.util.Patterns.EMAIL_ADDRESS` (null in the Android JVM stub jar),
- * so `UmAuth` itself cannot be initialized on a plain JVM without refactoring it to inject/extract
- * a pure validator. These tests therefore exercise the pure production code paths available on JVM.
+ * Pure JVM unit tests for FR1.3 & NFR2 UM email validation ([UmEmailRules] and [UmAuth]
+ * early-return validation guards) and EN/BM auth feedback localization
+ * (`SignInScreenKt.translateAuthMessage`).
  */
 class UmEmailAuthValidationTest {
-
-    private val repository: ReportRepository by lazy { allocateReportRepositoryWithoutFirebase() }
 
     private val translateAuthMessageMethod by lazy {
         Class.forName("my.edu.um.rainready.ui.SignInScreenKt")
@@ -31,29 +24,33 @@ class UmEmailAuthValidationTest {
         translateAuthMessageMethod.invoke(null, message, isMalay) as String
 
     @Test
-    fun isUmEmail_acceptsStudentAndStaffDomains() {
-        assertTrue(repository.isUmEmail("23110482@siswa.um.edu.my"))
-        assertTrue(repository.isUmEmail("23110482+rainready@siswa.um.edu.my"))
-        assertTrue(repository.isUmEmail("student.name@siswa.um.edu.my"))
-        assertTrue(repository.isUmEmail("staff@um.edu.my"))
-        assertTrue(repository.isUmEmail("jpphb.admin@um.edu.my"))
+    fun umEmailRules_acceptsStudentAndStaffDomains() {
+        assertTrue(UmEmailRules.isValidUmEmail("23110482@siswa.um.edu.my"))
+        assertTrue(UmEmailRules.isValidUmEmail("23110482+rainready@siswa.um.edu.my"))
+        assertTrue(UmEmailRules.isValidUmEmail("student.name@siswa.um.edu.my"))
+        assertTrue(UmEmailRules.isValidUmEmail("staff@um.edu.my"))
+        assertTrue(UmEmailRules.isValidUmEmail("jpphb.admin@um.edu.my"))
     }
 
     @Test
-    fun isUmEmail_trimsWhitespaceAndIgnoresCase() {
+    fun umEmailRules_trimsWhitespaceIgnoresCaseAndIsLocaleSafe() {
+        assertEquals("23110482@siswa.um.edu.my", UmEmailRules.normalize("  23110482@SISWA.UM.EDU.MY  "))
+        assertEquals("", UmEmailRules.normalize(null))
+
         val previous = Locale.getDefault()
         try {
-            Locale.setDefault(Locale.US)
-            assertTrue(repository.isUmEmail("  23110482@SISWA.UM.EDU.MY  "))
-            assertTrue(repository.isUmEmail("\tStaff.Demo@Um.Edu.My\n"))
-            assertTrue(repository.isUmEmail(" user@SIswa.um.edu.my "))
+            // Turkish locale turns 'I' into dotless 'ı' unless Locale.ROOT is used.
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertTrue(UmEmailRules.isValidUmEmail("  23110482@SISWA.UM.EDU.MY  "))
+            assertTrue(UmEmailRules.isValidUmEmail("\tStaff.Demo@Um.Edu.My\n"))
+            assertTrue(UmEmailRules.isValidUmEmail(" user@SIswa.um.edu.my "))
         } finally {
             Locale.setDefault(previous)
         }
     }
 
     @Test
-    fun isUmEmail_rejectsNonUmAndLookalikeDomains() {
+    fun umEmailRules_rejectsNonUmAndLookalikeDomains() {
         val rejected = listOf(
             "student@gmail.com",
             "student@yahoo.com",
@@ -70,20 +67,68 @@ class UmEmailAuthValidationTest {
             "student@siswa.um.edu.my.",
         )
         for (email in rejected) {
-            assertFalse("Expected non-UM email to be rejected: $email", repository.isUmEmail(email))
+            assertFalse("Expected non-UM email to be rejected: $email", UmEmailRules.isValidUmEmail(email))
         }
     }
 
     @Test
-    fun isUmEmail_rejectsNullBlankAndMissingAtSymbol() {
-        assertFalse(repository.isUmEmail(null))
-        assertFalse(repository.isUmEmail(""))
-        assertFalse(repository.isUmEmail("   "))
-        assertFalse(repository.isUmEmail("\t\n"))
-        assertFalse(repository.isUmEmail("siswa.um.edu.my"))
-        assertFalse(repository.isUmEmail("um.edu.my"))
-        assertFalse(repository.isUmEmail("23110482"))
-        assertFalse(repository.isUmEmail("23110482@"))
+    fun umEmailRules_rejectsNullBlankAndMalformedEmails() {
+        val malformed = listOf(
+            null,
+            "",
+            "   ",
+            "\t\n",
+            "siswa.um.edu.my",
+            "um.edu.my",
+            "23110482",
+            "23110482@",
+            "@siswa.um.edu.my",
+            "@um.edu.my",
+            "a b@um.edu.my",
+            "evil@gmail.com@um.edu.my",
+            ".student@siswa.um.edu.my",
+            "student.@siswa.um.edu.my",
+            "stu..dent@siswa.um.edu.my",
+        )
+        for (email in malformed) {
+            assertFalse("Expected malformed email to be rejected: $email", UmEmailRules.isValidUmEmail(email))
+        }
+    }
+
+    @Test
+    fun umAuth_validationGuardsRejectInvalidInputsBeforeTouchingFirebase() {
+        var createMsg = ""
+        UmAuth.createAccount("student@gmail.com", "password123") { createMsg = it }
+        assertEquals("Enter a valid UM email address.", createMsg)
+
+        UmAuth.createAccount("23110482@siswa.um.edu.my", "12345") { createMsg = it }
+        assertEquals("Use a password with at least 6 characters.", createMsg)
+
+        var signInSuccess = true
+        var signInMsg = ""
+        UmAuth.signIn("student@gmail.com", "password123") { ok, msg ->
+            signInSuccess = ok
+            signInMsg = msg
+        }
+        assertFalse(signInSuccess)
+        assertEquals("Enter your UM email and password.", signInMsg)
+
+        signInSuccess = true
+        signInMsg = ""
+        UmAuth.signIn("23110482@siswa.um.edu.my", "   ") { ok, msg ->
+            signInSuccess = ok
+            signInMsg = msg
+        }
+        assertFalse(signInSuccess)
+        assertEquals("Enter your UM email and password.", signInMsg)
+
+        var resendMsg = ""
+        UmAuth.resendVerification("@um.edu.my", "password123") { resendMsg = it }
+        assertEquals("Enter your UM email and password.", resendMsg)
+
+        var resetMsg = ""
+        UmAuth.resetPassword("not-um@example.com") { resetMsg = it }
+        assertEquals("Enter a valid UM email address.", resetMsg)
     }
 
     @Test
@@ -144,19 +189,5 @@ class UmEmailAuthValidationTest {
             "If an account exists, check your email for a password reset link.",
             "Could not request a password reset. Check your connection and try again.",
         )
-
-        /**
-         * Allocates [ReportRepository] without invoking its primary constructor's default
-         * `FirebaseAuth.getInstance()` / `FirebaseFirestore.getInstance()` arguments so pure
-         * instance helpers (`isUmEmail`, `isInsideUm`) can be tested on JVM without modifying
-         * production files or adding mocking dependencies.
-         */
-        internal fun allocateReportRepositoryWithoutFirebase(): ReportRepository {
-            val unsafeClass = Class.forName("sun.misc.Unsafe")
-            val field = unsafeClass.getDeclaredField("theUnsafe").apply { isAccessible = true }
-            val unsafe = field.get(null)
-            val allocate = unsafeClass.getMethod("allocateInstance", Class::class.java)
-            return allocate.invoke(unsafe, ReportRepository::class.java) as ReportRepository
-        }
     }
 }

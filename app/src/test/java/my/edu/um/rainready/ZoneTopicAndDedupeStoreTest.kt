@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import my.edu.um.rainready.alerts.RainWarningDedupeStore
 import my.edu.um.rainready.alerts.RainWarningLogic
 import my.edu.um.rainready.alerts.SharedPreferencesAlertStore
+import my.edu.um.rainready.alerts.ZoneTopicSync
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -159,6 +160,22 @@ class ZoneTopicAndDedupeStoreTest {
     }
 
     // --- FR1.2 & FR4.1 followed-zone -> FCM topic sync ---
+
+    @Test
+    fun zoneTopicSync_readsFollowedZonesAndBuildsSyncPlanFromSharedPreferences() {
+        val emptyPrefs = FakeSharedPreferences(returnNullOnMissingStringSet = true)
+        assertEquals(emptySet<String>(), ZoneTopicSync.readSavedFollowedZones(emptyPrefs))
+        val emptyPlan = ZoneTopicSync.planFromPreferences(emptyPrefs)
+        assertEquals(allTopics, emptyPlan.toSubscribe)
+        assertTrue(emptyPlan.toUnsubscribe.isEmpty())
+
+        val prefs = FakeSharedPreferences()
+        prefs.seedRaw("followed_zones", setOf("Z2", "z6", "INVALID"))
+        assertEquals(setOf("Z2", "z6", "INVALID"), ZoneTopicSync.readSavedFollowedZones(prefs))
+        val subsetPlan = ZoneTopicSync.planFromPreferences(prefs)
+        assertEquals(setOf("rain_z2", "rain_z6"), subsetPlan.toSubscribe)
+        assertEquals(allTopics - setOf("rain_z2", "rain_z6"), subsetPlan.toUnsubscribe)
+    }
 
     @Test
     fun topicForZone_formatsAllTenZonesLowercaseAndTrimmed() {
@@ -337,7 +354,7 @@ class ZoneTopicAndDedupeStoreTest {
                 "|1795158000",
                 "empty_timestamp|",
                 "bad_timestamp|not_a_number",
-                "future_event|${now + 1L}",
+                "future_event|${now + RainWarningLogic.CLOCK_SKEW_TOLERANCE_MS + 1L}",
                 "expired_event|${now - RainWarningLogic.DEDUPE_RETENTION_MS}",
                 "valid_event|${now - 1_000L}",
             ),
@@ -365,12 +382,14 @@ class ZoneTopicAndDedupeStoreTest {
         // Fresh store has no backup cooldown.
         assertFalse(store.isBackupInCooldown(now))
 
-        // Retention boundaries: kept for [0, DEDUPE_RETENTION_MS), pruned at <0 or == DEDUPE_RETENTION_MS.
+        // Retention boundaries: kept for [-CLOCK_SKEW_TOLERANCE_MS, DEDUPE_RETENTION_MS),
+        // pruned beyond 60s backward skew or at == DEDUPE_RETENTION_MS.
         assertTrue(store.tryClaimEvent("rain_boundary", nowMs = now, isBackup = false, recordCooldown = false))
         assertTrue(store.isEventSeen("rain_boundary", nowMs = now))
+        assertTrue(store.isEventSeen("rain_boundary", nowMs = now - RainWarningLogic.CLOCK_SKEW_TOLERANCE_MS))
+        assertFalse(store.isEventSeen("rain_boundary", nowMs = now - RainWarningLogic.CLOCK_SKEW_TOLERANCE_MS - 1L))
         assertTrue(store.isEventSeen("rain_boundary", nowMs = now + RainWarningLogic.DEDUPE_RETENTION_MS - 1L))
         assertFalse(store.isEventSeen("rain_boundary", nowMs = now + RainWarningLogic.DEDUPE_RETENTION_MS))
-        assertFalse(store.isEventSeen("rain_boundary", nowMs = now - 1L))
         // Once expired at exactly 24h, the same event ID can be claimed again.
         assertTrue(
             store.tryClaimEvent(
