@@ -95,4 +95,8 @@
         <item quantity="one">%1$s disahkan oleh %2$d orang di %3$s</item>
         <item quantity="other">%1$s disahkan oleh %2$d orang di %3$s</item>
     </plurals>
+
+    <!-- Pemberitahuan amaran hujan (FR4.1) -->
+    <string name="rain_warning_channel_name">Amaran hujan</string>
+    <string name="rain_warning_channel_desc">Amaran ramalan hujan lebat untuk zon kampus yang anda ikuti.</string>
 </resources>

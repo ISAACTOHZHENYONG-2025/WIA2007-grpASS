@@ -173,7 +173,7 @@ object OpenMeteo {
             .maxOrNull()
     }
 
-    private fun download(): String {
+    internal fun downloadForecast(): String {
         val connection = URL(FORECAST_URL).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 15_000
@@ -192,7 +192,7 @@ object OpenMeteo {
     fun readings(clock: () -> Long = System::currentTimeMillis): Flow<RainReading?> = flow {
         emit(null)
         while (true) {
-            val reading = runCatching { download().let { RainReading(mmNextHour(it, clock()), clock()) } }
+            val reading = runCatching { downloadForecast().let { RainReading(mmNextHour(it, clock()), clock()) } }
                 .onFailure { Log.w(TAG, "Rain forecast not available", it) }
                 .getOrNull()
             if (reading != null) emit(reading)
