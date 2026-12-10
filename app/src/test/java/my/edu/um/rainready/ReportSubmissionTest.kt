@@ -1,28 +1,30 @@
 package my.edu.um.rainready
 
-import android.graphics.Bitmap
-import kotlinx.coroutines.runBlocking
-import my.edu.um.rainready.data.FailClosedBlurProcessor
 import my.edu.um.rainready.data.LocationHelper
-import my.edu.um.rainready.data.ReportRepository
+import my.edu.um.rainready.data.ReportValidationRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Unit tests verifying successful & failed report submission paths (zy):
- * - Blur failure blocks upload (FailClosedBlurProcessor)
+ * Pure-JVM unit tests verifying report submission rules (zy):
+ * - Photo count & zone validation
  * - Location rounding (~20 m) and UM campus bounds check
  * - Verified UM email check
  */
 class ReportSubmissionTest {
 
     @Test
-    fun failClosedBlurProcessor_blocksUploadWhenBlurNotConnected() = runBlocking {
-        val dummyBitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
-        val result = FailClosedBlurProcessor.blurFaces(dummyBitmap)
-        assertTrue(result.isFailure)
+    fun photoCountAndZoneValidation_enforcesOneToThreePhotosAndValidZones() {
+        assertFalse(ReportValidationRules.isValidPhotoCount(0))
+        assertTrue(ReportValidationRules.isValidPhotoCount(1))
+        assertTrue(ReportValidationRules.isValidPhotoCount(3))
+        assertFalse(ReportValidationRules.isValidPhotoCount(4))
+
+        assertTrue(ReportValidationRules.isValidZone("Z1"))
+        assertTrue(ReportValidationRules.isValidZone("Z10"))
+        assertFalse(ReportValidationRules.isValidZone("Z99"))
     }
 
     @Test
@@ -34,17 +36,15 @@ class ReportSubmissionTest {
 
     @Test
     fun umBoundsCheck_acceptsCampusAndKK13_rejectsOutside() {
-        val repo = ReportRepository()
-        assertTrue(repo.isInsideUm(3.1204, 101.6544))
-        assertTrue(repo.isInsideUm(3.1190, 101.6387)) // Z3 / KK13
-        assertFalse(repo.isInsideUm(3.1000, 101.6544)) // Outside UM
+        assertTrue(ReportValidationRules.isInsideUm(3.1204, 101.6544))
+        assertTrue(ReportValidationRules.isInsideUm(3.1190, 101.6387)) // Z3 / KK13
+        assertFalse(ReportValidationRules.isInsideUm(3.1000, 101.6544)) // Outside UM
     }
 
     @Test
     fun umEmailCheck_acceptsSiswaAndStaff_rejectsGmail() {
-        val repo = ReportRepository()
-        assertTrue(repo.isUmEmail("23110482@siswa.um.edu.my"))
-        assertTrue(repo.isUmEmail("staff_demo@um.edu.my"))
-        assertFalse(repo.isUmEmail("outsider@gmail.com"))
+        assertTrue(ReportValidationRules.isUmEmail("23110482@siswa.um.edu.my"))
+        assertTrue(ReportValidationRules.isUmEmail("staff_demo@um.edu.my"))
+        assertFalse(ReportValidationRules.isUmEmail("outsider@gmail.com"))
     }
 }

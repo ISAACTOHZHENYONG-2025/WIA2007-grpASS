@@ -29,6 +29,32 @@ data class FlagOutcome(
 )
 
 /**
+ * Pure validation helper for FR3.1 report submission (unit-testable offline without Firebase).
+ */
+object ReportValidationRules {
+    // Computed from Emmanuel_zones-draft_2026-11-10.geojson + 100 m buffer (~0.00090 deg):
+    // Exact GeoJSON: lat [3.11284, 3.13470], lng [101.63742, 101.66418] (includes Z3 / KK13 at 101.63868)
+    const val MIN_LAT = 3.1119
+    const val MAX_LAT = 3.1356
+    const val MIN_LNG = 101.6365
+    const val MAX_LNG = 101.6651
+    val VALID_ZONES = (1..10).map { "Z$it" }.toSet()
+
+    fun isUmEmail(email: String?): Boolean {
+        val normalized = email?.trim()?.lowercase() ?: return false
+        return normalized.endsWith("@siswa.um.edu.my") || normalized.endsWith("@um.edu.my")
+    }
+
+    fun isInsideUm(lat: Double, lng: Double): Boolean {
+        return lat in MIN_LAT..MAX_LAT && lng in MIN_LNG..MAX_LNG
+    }
+
+    fun isValidZone(zoneId: String): Boolean = zoneId in VALID_ZONES
+
+    fun isValidPhotoCount(photoCount: Int): Boolean = photoCount in 1..3
+}
+
+/**
  * Pure state-transition helper for FR3.2 confirmations (unit-testable offline).
  */
 object ConfirmationRules {
@@ -157,24 +183,17 @@ class ReportRepository(
         private const val MAX_PHOTO_DIMENSION_PX = 800
         private const val MAX_JPEG_BYTES = 100 * 1024
 
-        // Computed from Emmanuel_zones-draft_2026-11-10.geojson + 100 m buffer (~0.00090 deg):
-        // Exact GeoJSON: lat [3.11284, 3.13470], lng [101.63742, 101.66418] (includes Z3 / KK13 at 101.63868)
-        const val MIN_LAT = 3.1119
-        const val MAX_LAT = 3.1356
-        const val MIN_LNG = 101.6365
-        const val MAX_LNG = 101.6651
+        const val MIN_LAT = ReportValidationRules.MIN_LAT
+        const val MAX_LAT = ReportValidationRules.MAX_LAT
+        const val MIN_LNG = ReportValidationRules.MIN_LNG
+        const val MAX_LNG = ReportValidationRules.MAX_LNG
 
-        private val VALID_ZONES = (1..10).map { "Z$it" }.toSet()
+        private val VALID_ZONES = ReportValidationRules.VALID_ZONES
     }
 
-    fun isUmEmail(email: String?): Boolean {
-        val normalized = email?.trim()?.lowercase() ?: return false
-        return normalized.endsWith("@siswa.um.edu.my") || normalized.endsWith("@um.edu.my")
-    }
+    fun isUmEmail(email: String?): Boolean = ReportValidationRules.isUmEmail(email)
 
-    fun isInsideUm(lat: Double, lng: Double): Boolean {
-        return lat in MIN_LAT..MAX_LAT && lng in MIN_LNG..MAX_LNG
-    }
+    fun isInsideUm(lat: Double, lng: Double): Boolean = ReportValidationRules.isInsideUm(lat, lng)
 
     fun encodeCompressedJpegBase64(blurredBitmap: Bitmap): Result<Triple<String, Int, Int>> {
         val scale = MAX_PHOTO_DIMENSION_PX.toFloat() /
