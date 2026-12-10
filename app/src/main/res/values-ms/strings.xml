@@ -96,6 +96,10 @@
         <item quantity="other">%1$s disahkan oleh %2$d orang di %3$s</item>
     </plurals>
 
+    <!-- Pemberitahuan amaran hujan (FR4.1) -->
+    <string name="rain_warning_channel_name">Amaran hujan</string>
+    <string name="rain_warning_channel_desc">Amaran ramalan hujan lebat untuk zon kampus yang anda ikuti.</string>
+
     <!-- Tindakan peta & dialog petunjuk warna / keselamatan banjir -->
     <string name="map_report_button">Lapor</string>
     <string name="legend_dialog_title">Warna zon &amp; keselamatan banjir</string>
