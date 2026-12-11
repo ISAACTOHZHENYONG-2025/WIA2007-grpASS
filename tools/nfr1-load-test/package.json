@@ -1,0 +1,12 @@
+{
+  "name": "rainready-nfr1-load-test",
+  "private": true,
+  "description": "NFR1 speed test: 50 simulated map phones, confirmations through the real transaction. Owner: Ker Li.",
+  "scripts": {
+    "test": "node --test stats.test.js"
+  },
+  "dependencies": {
+    "firebase": "12.13.0",
+    "firebase-admin": "14.5.1"
+  }
+}
