@@ -1,6 +1,5 @@
 package my.edu.um.rainready.ui
 
-import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,10 +31,7 @@ fun NoticesScreen(
     repository: StaffAdminRepository = remember { StaffAdminRepository() },
 ) {
     val context = LocalContext.current
-    val isMalay = remember {
-        context.getSharedPreferences("rainready_settings", Context.MODE_PRIVATE)
-            .getString("language", "en") == "ms"
-    }
+    val isMalay = stringResource(R.string.language_code) == "ms"
     val noticesFlow = remember(repository) { repository.observeNotices() }
     val noticesFeed by noticesFlow.collectAsState(initial = AdminFeed(emptyList()))
     val notices = noticesFeed.data

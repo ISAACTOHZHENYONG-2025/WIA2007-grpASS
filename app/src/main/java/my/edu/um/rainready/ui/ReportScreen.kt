@@ -46,6 +46,7 @@ import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import my.edu.um.rainready.R
 import my.edu.um.rainready.data.MlKitPhotoBlurProcessor
 import my.edu.um.rainready.data.PhotoBlurProcessor
 import my.edu.um.rainready.data.PreparedReportPhoto
@@ -96,7 +98,7 @@ fun ReportScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                locationMessage = e.message ?: "Could not get your location. Try again."
+                locationMessage = e.message ?: context.getString(R.string.report_location_failed)
             } finally {
                 isLocating = false
             }
@@ -109,7 +111,7 @@ fun ReportScreen(
         if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             captureLocation()
         } else {
-            locationMessage = "Allow precise location to report a hazard."
+            locationMessage = context.getString(R.string.report_location_permission_required)
         }
     }
 
@@ -146,17 +148,17 @@ fun ReportScreen(
                     )
                 }
                 if (uris.size > remaining) {
-                    statusMessage = "Only up to 3 photos can be attached."
+                    statusMessage = context.getString(R.string.report_max_photos)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 blurFailed = true
-                statusMessage = "Could not prepare the photo. Try another photo or clear the selection."
+                statusMessage = context.getString(R.string.report_photo_failed)
             } catch (e: OutOfMemoryError) {
                 // Not an Exception: without this the app would crash instead of blocking the upload.
                 blurFailed = true
-                statusMessage = "Could not prepare the photo. Try another photo or clear the selection."
+                statusMessage = context.getString(R.string.report_photo_failed)
             } finally {
                 releasePermission()
                 isProcessingPhoto = false
@@ -203,15 +205,15 @@ fun ReportScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedButton(onClick = onBack, enabled = !isSubmitting) {
-                Text("Back")
+                Text(stringResource(R.string.back))
             }
             Text(
-                text = "Report a Campus Hazard",
+                text = stringResource(R.string.report_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
 
-        Text("1. Location", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.report_step_location), style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
             onClick = {
                 val precisePermission = Manifest.permission.ACCESS_FINE_LOCATION
@@ -229,26 +231,31 @@ fun ReportScreen(
         ) {
             Text(
                 when {
-                    isLocating -> "Getting location..."
-                    location != null -> "Refresh my location"
-                    else -> "Use my location"
+                    isLocating -> stringResource(R.string.report_getting_location)
+                    location != null -> stringResource(R.string.report_refresh_location)
+                    else -> stringResource(R.string.report_use_location)
                 },
             )
         }
         if (location != null) {
-            Text("Location captured", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.report_location_captured), style = MaterialTheme.typography.bodySmall)
         }
         locationMessage?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
-        Text("2. Hazard Category", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.report_step_category), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ReportCategory.entries.forEach { category ->
+                val categoryLabel = when (category) {
+                    ReportCategory.FLOOD -> stringResource(R.string.category_flood)
+                    ReportCategory.FALLEN_TREE -> stringResource(R.string.category_fallen_tree)
+                    ReportCategory.BLOCKED_DRAIN -> stringResource(R.string.category_blocked_drain)
+                }
                 FilterChip(
                     selected = selectedCategory == category,
                     onClick = { selectedCategory = category },
-                    label = { Text(category.label) },
+                    label = { Text(categoryLabel) },
                 )
             }
         }
@@ -256,12 +263,12 @@ fun ReportScreen(
         OutlinedTextField(
             value = note,
             onValueChange = { if (it.length <= 300) note = it },
-            label = { Text("Short note (optional, max 300 chars)") },
+            label = { Text(stringResource(R.string.report_note_label)) },
             modifier = Modifier.fillMaxWidth(),
         )
 
         Text(
-            "3. Photos (1-3, faces blurred before upload)",
+            stringResource(R.string.report_step_photos),
             style = MaterialTheme.typography.labelLarge,
         )
         OutlinedButton(
@@ -277,7 +284,13 @@ fun ReportScreen(
                     target = photoDropTarget,
                 ),
         ) {
-            Text(if (isProcessingPhoto) "Blurring..." else "Add or drop photos (${preparedPhotos.size}/3)")
+            Text(
+                if (isProcessingPhoto) {
+                    stringResource(R.string.report_blurring)
+                } else {
+                    stringResource(R.string.report_add_photos, preparedPhotos.size)
+                },
+            )
         }
 
         if (preparedPhotos.isNotEmpty() || blurFailed) {
@@ -289,7 +302,7 @@ fun ReportScreen(
                 },
                 enabled = !isProcessingPhoto && !isSubmitting,
             ) {
-                Text("Clear Photos")
+                Text(stringResource(R.string.report_clear_photos))
             }
         }
 
@@ -298,7 +311,7 @@ fun ReportScreen(
                 preparedPhotos.forEach { photo ->
                     Image(
                         bitmap = photo.blurredBitmap.asImageBitmap(),
-                        contentDescription = "Blurred preview ${photo.id}",
+                        contentDescription = stringResource(R.string.report_blurred_preview, photo.id),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(96.dp),
                     )
@@ -345,7 +358,7 @@ fun ReportScreen(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        statusMessage = e.message ?: "Failed to submit report."
+                        statusMessage = e.message ?: context.getString(R.string.report_submit_failed)
                     } finally {
                         isSubmitting = false
                     }
@@ -358,7 +371,7 @@ fun ReportScreen(
             if (isSubmitting) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp))
             } else {
-                Text("Submit Report")
+                Text(stringResource(R.string.report_submit_button))
             }
         }
     }

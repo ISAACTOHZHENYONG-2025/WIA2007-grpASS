@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.map
 import my.edu.um.rainready.R
 import my.edu.um.rainready.data.RouteChecker
 import my.edu.um.rainready.model.Building
+import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.MapState
 import my.edu.um.rainready.model.RouteVerdict
 import my.edu.um.rainready.model.Verdict
@@ -236,7 +237,7 @@ private fun PickerView(
                 items(starts, key = { "start-" + it.id }) { b ->
                     BuildingRow(
                         title = b.displayName(),
-                        subtitle = campus.zoneLabel[b.zoneId] ?: b.zoneId,
+                        subtitle = LocalizedZoneText.zoneLabel(b.zoneId, campus.zoneLabel[b.zoneId] ?: b.zoneId, ms),
                         status = null,
                         onClick = {
                             query = "" // the search was for the start, not the destination
@@ -357,6 +358,7 @@ private fun VerdictView(
     modifier: Modifier = Modifier,
 ) {
     val campus = checker.campus
+    val isMalay = stringResource(R.string.language_code) == "ms"
     val destinationName = campus.building(destinationId)?.displayName() ?: destinationId
     val state by remember(startId, destinationId) {
         checker.check(startId, destinationId).map { v -> v?.let { VerdictState.Ready(it) } ?: VerdictState.NoPath }
@@ -380,7 +382,11 @@ private fun VerdictView(
                     val v = s.verdict
                     val route = MapRoute(routeTitle, v.recommendedPath?.line, v.otherPaths.map { it.line })
                     RouteMapCard(mapState, route)
-                    VerdictCard(v, destinationName, zoneName = { campus.zoneLabel[it] ?: it })
+                    VerdictCard(
+                        v,
+                        destinationName,
+                        zoneName = { LocalizedZoneText.zoneLabel(it, campus.zoneLabel[it] ?: it, isMalay) },
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { onShowOnMap(route) },

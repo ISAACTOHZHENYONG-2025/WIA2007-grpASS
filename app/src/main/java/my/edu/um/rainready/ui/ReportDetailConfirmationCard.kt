@@ -22,8 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import my.edu.um.rainready.R
 import my.edu.um.rainready.data.ReportItem
 import my.edu.um.rainready.data.ReportRepository
 
@@ -40,6 +43,7 @@ fun ReportDetailConfirmationCard(
     repository: ReportRepository = remember { ReportRepository() },
     onUpdated: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmCount by remember(report.reportId) { mutableIntStateOf(report.confirmCount) }
     var status by remember(report.reportId) { mutableStateOf(report.status) }
@@ -61,15 +65,27 @@ fun ReportDetailConfirmationCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val categoryText = when (report.category.trim().lowercase()) {
+                "flood" -> stringResource(R.string.category_flood)
+                "fallen_tree", "fallen tree" -> stringResource(R.string.category_fallen_tree)
+                "blocked_drain", "blocked drain" -> stringResource(R.string.category_blocked_drain)
+                else -> report.category.replaceFirstChar { it.uppercase() }
+            }
+            val statusLabel = when (status.trim().lowercase()) {
+                "confirmed" -> stringResource(R.string.confirm_status_confirmed)
+                "fixed" -> stringResource(R.string.confirm_status_fixed)
+                "unconfirmed" -> stringResource(R.string.confirm_status_unconfirmed)
+                else -> status
+            }
             Text(
-                text = "${report.zoneId} • ${report.category.replaceFirstChar { it.uppercase() }}",
+                text = "${report.zoneId} • $categoryText",
                 style = MaterialTheme.typography.titleMedium
             )
             if (report.note.isNotBlank()) {
                 Text(text = report.note, style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                text = "Status: $status ($confirmCount / 3 confirmations)",
+                text = stringResource(R.string.confirm_status, statusLabel, confirmCount),
                 style = MaterialTheme.typography.labelLarge
             )
 
@@ -94,13 +110,13 @@ fun ReportDetailConfirmationCard(
                                 status = outcome.newStatus
                                 alreadyConfirmed = true
                                 feedbackMessage = if (outcome.confirmedByStaff) {
-                                    "Confirmed by staff."
+                                    context.getString(R.string.confirm_by_staff)
                                 } else {
-                                    "Thanks! Confirmation recorded ($confirmCount/3)."
+                                    context.getString(R.string.confirm_recorded, confirmCount)
                                 }
                                 onUpdated()
                             }.onFailure { err ->
-                                feedbackMessage = err.message ?: "Could not confirm report."
+                                feedbackMessage = err.message ?: context.getString(R.string.confirm_failed)
                             }
                         }
                     },
@@ -110,7 +126,12 @@ fun ReportDetailConfirmationCard(
                     if (isConfirming) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp))
                     } else {
-                        Text(if (alreadyConfirmed) "Confirmed" else "Still flooded")
+                        Text(
+                            stringResource(
+                                if (alreadyConfirmed) R.string.confirm_button_confirmed
+                                else R.string.confirm_button_still_flooded
+                            )
+                        )
                     }
                 }
 
@@ -119,13 +140,13 @@ fun ReportDetailConfirmationCard(
                         scope.launch {
                             val res = repository.flagReportPhoto(report.reportId, "face visible")
                             feedbackMessage = res.fold(
-                                onSuccess = { "Photo flagged for staff review." },
-                                onFailure = { it.message ?: "Could not flag photo." }
+                                onSuccess = { context.getString(R.string.flag_recorded) },
+                                onFailure = { it.message ?: context.getString(R.string.flag_failed) }
                             )
                         }
                     }
                 ) {
-                    Text("Report a problem")
+                    Text(stringResource(R.string.flag_button))
                 }
             }
         }
