@@ -7,14 +7,18 @@
 //      red and not yet alerted -> send, and only after a successful send set isRedAlerted = true
 //      not red                 -> set isRedAlerted = false (so red -> fixed -> red alerts again)
 //  - Topic: that zone's rain_zN topic, data.type = "leave_now", zoneId, eventId.
-//  - Separate from the rain warning: never reads or writes zoneWarningCooldowns.
+//  - Separate from the rain warning: never reads or writes the rain cooldown collection.
 //  - Limitation: a red -> not red -> red change inside one gap between runs is not seen.
 
 const { isRed, zoneState } = require('./zone-rules');
 const { ZONES, topicForZone } = require('./rain-logic');
 
-function redEventId(zoneId, nowMs) {
-  return `red_${zoneId}_${Math.floor(nowMs / 1000)}`;
+// eventId for one red period: red_<zoneId>_<seconds when the red cause started> (PR #39 review, point b).
+// The same red period always gives the same ID, so a retry after a failed state write can be
+// de-duplicated on the phone. Falls back to the run time only if the start is unknown.
+function redEventId(zoneId, sinceMs, nowMs) {
+  const t = Number.isFinite(sinceMs) ? sinceMs : nowMs;
+  return `red_${zoneId}_${Math.floor(t / 1000)}`;
 }
 
 function buildLeaveNowMessage(topic, zoneId, eventId) {
@@ -45,7 +49,7 @@ async function runLeaveNow(deps) {
 
     if (deps.testTopic) {
       if (!red) continue;
-      const eventId = redEventId(zoneId, nowMs);
+      const eventId = redEventId(zoneId, why.sinceMs, nowMs);
       if (deps.dryRun) {
         log(`${zoneId}: red (${why.reason}). DRY RUN: would send leave_now ${eventId} to test topic ${deps.testTopic}.`);
         continue;
@@ -95,7 +99,7 @@ async function runLeaveNow(deps) {
       continue;
     }
 
-    const eventId = redEventId(zoneId, nowMs);
+    const eventId = redEventId(zoneId, why.sinceMs, nowMs);
     const topic = topicForZone(zoneId);
     if (deps.dryRun) {
       log(`${zoneId}: newly red (${why.reason}). DRY RUN: would send leave_now ${eventId} to ${topic}.`);

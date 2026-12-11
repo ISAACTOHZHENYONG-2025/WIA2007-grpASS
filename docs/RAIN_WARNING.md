@@ -53,7 +53,9 @@ Added 11 Dec 2026 (Ker Li). Design by Jingying (11 Dec 2026). The heavy-rain and
 - **Heavy rain is not a leave-now trigger.** It is the same event as the FR4.1 rain warning above, so no second push is sent for it.
 - **No repeats:** state per zone in `zoneRedAlerts/{zoneId}` (`docs/DATA_LAYOUT.md` 3.11). Newly red and not yet alerted → send, then set `isRedAlerted = true` only after FCM accepts it. Not red → `isRedAlerted = false`. So red → fixed → red is a new alert.
 - **Separate from the rain cooldown:** the leave-now step never reads or writes `zoneWarningCooldowns` (test LN-07).
-- **Message:** data-only, to **that zone's topic only** (`rain_zN`): `type: "leave_now"`, `zoneId`, `eventId = red_<zoneId>_<unixSeconds>`, `android.priority: high`. The app shows it with its own tag (`leave_now_<zoneId>`), so it never replaces the rain warning (tag `rain_warning`).
+- **Message:** data-only, to **that zone's topic only** (`rain_zN`): `type: "leave_now"`, `zoneId`, `eventId = red_<zoneId>_<unixSeconds>` (seconds when the red period started, so a retry keeps the same ID), `android.priority: high`. The app shows it with its own tag (`leave_now_<zoneId>`), so it never replaces the rain warning (tag `rain_warning`).
 - **Workflow:** step "Check red zones and send leave-now alerts" in `rain-warning.yml`, after the rain step. It still runs if the rain step failed (red zones do not need the forecast), but not if the tests or install failed. Manual test input `simulate_red_zone` (only with `dry_run` or `test_topic`). Note: `test_topic` applies to both steps in a manual run.
+- **App today:** the receiver (PR #31) only logs `leave_now` messages until the FR4.3 phone handler is added, so they are never shown as a rain warning.
+- **Ignores load-test reports:** IDs starting `LOADTEST_` are skipped (users could choose such an ID; acceptable for now).
 - **Limitations:** a red → not red → red change between two runs is missed; GitHub may run the schedule much less often than every 15 min (see above), so a leave-now alert can be late.
 

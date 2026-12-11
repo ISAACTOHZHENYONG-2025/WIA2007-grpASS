@@ -26,6 +26,7 @@ async function readZones(db, nowMs) {
     if (!zones[d.id]) return;
     zones[d.id].staffOverride = d.get('staffOverride') ?? null;
     zones[d.id].staffOverrideUntilMs = toMs(d.get('staffOverrideUntil'));
+    zones[d.id].overrideSetAtMs = toMs(d.get('updatedAt')); // the admin page sets this with the override
   });
   // Same window as the app's map query (createdAt within the last 6 h).
   const since = Timestamp.fromMillis(nowMs - STALE_REPORT_MS);

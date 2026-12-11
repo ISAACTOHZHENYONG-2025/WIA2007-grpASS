@@ -30,22 +30,25 @@ function isActiveConfirmedReport(r, nowMs) {
   );
 }
 
-// zone = { zoneId, staffOverride, staffOverrideUntilMs, reports: [{ status, category, createdAtMs, fixedAtMs }] }
-// Returns { colour: 'red' | 'yellow' | 'green' | null, reason, category }
+// zone = { zoneId, staffOverride, staffOverrideUntilMs, overrideSetAtMs, reports: [{ status, category, createdAtMs, fixedAtMs }] }
+// Returns { colour: 'red' | 'yellow' | 'green' | null, reason, category, sinceMs }
 // colour null = "not decided by override or report" (the app would then look at rain).
+// sinceMs = when the deciding cause started: the override's updatedAt (falls back to its end time),
+// or the createdAt of the latest active confirmed report. Used for a stable leave-now eventId.
 function zoneState(zone, nowMs) {
   const override = parseColour(zone.staffOverride);
   const until = zone.staffOverrideUntilMs;
   if (override && until != null && nowMs < until && until - nowMs <= MAX_OVERRIDE_MS) {
-    return { colour: override, reason: 'staff_override', category: null };
+    const sinceMs = zone.overrideSetAtMs != null ? zone.overrideSetAtMs : until;
+    return { colour: override, reason: 'staff_override', category: null, sinceMs };
   }
   const active = (zone.reports || [])
     .filter((r) => isActiveConfirmedReport(r, nowMs))
     .sort((a, b) => b.createdAtMs - a.createdAtMs)[0];
   if (active) {
-    return { colour: 'red', reason: 'confirmed_report', category: active.category || null };
+    return { colour: 'red', reason: 'confirmed_report', category: active.category || null, sinceMs: active.createdAtMs };
   }
-  return { colour: null, reason: 'none', category: null };
+  return { colour: null, reason: 'none', category: null, sinceMs: null };
 }
 
 function isRed(zone, nowMs) {

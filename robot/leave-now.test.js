@@ -81,7 +81,8 @@ test('LN-01 newly red zone: one leave_now to that zone topic only, then flag set
   assert.equal(f.sent.length, 1);
   assert.equal(f.sent[0].topic, 'rain_z5');
   assert.equal(f.store.Z5.isRedAlerted, true);
-  assert.equal(f.store.Z5.redEventId, `red_Z5_${Math.floor(now / 1000)}`);
+  // eventId = when the red period started (the confirmed report's createdAt, 10 min before now)
+  assert.equal(f.store.Z5.redEventId, `red_Z5_${Math.floor((now - 10 * MIN) / 1000)}`);
 });
 
 test('LN-02 payload: type leave_now, zoneId, eventId (strings), high priority, no notification block', () => {
@@ -134,13 +135,17 @@ test('LN-06 FCM send fails: flag NOT set, so the next run tries again', async ()
 });
 
 test('LN-07 the rain-warning cooldown never stops a red-zone alert', async () => {
-  // Z5 was rain-warned 1 minute ago. The leave-now step has no access to zoneWarningCooldowns at all:
-  // its deps contain no cooldown reader, so a rain cooldown cannot suppress it.
-  const rainCooldowns = { Z5: now - 1 * MIN };
+  // 1) Neither leave-now file refers to the rain cooldown collection, so it cannot be read or written.
+  const fs = require('fs');
+  const path = require('path');
+  for (const file of ['leave-now-logic.js', 'leave-now.js']) {
+    const src = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    assert.equal(src.includes('zoneWarningCooldowns'), false, `${file} mentions the rain cooldown`);
+  }
+  // 2) The decision has no cooldown input at all, and a red zone is alerted straight away.
   const f = fakes({ zones: redZ5 });
   assert.equal(Object.keys(f.deps).some((k) => /cooldown/i.test(k)), false);
   const r = await LN.runLeaveNow(f.deps);
-  assert.ok(rainCooldowns.Z5 > now - 60 * MIN); // still inside the rain cooldown
   assert.equal(r.sent[0], 'rain_z5');
 });
 
@@ -170,11 +175,32 @@ test('LN-11 state cannot be read for a zone: that zone is skipped, others still 
   assert.equal(r.status, 'partial_failure');
 });
 
-test('LN-12 sent but flag write fails: reported, may resend next run', async () => {
+test('LN-12 sent but flag write fails: reported, and the resend next run has the SAME eventId', async () => {
   const f = fakes({ zones: redZ5, failMark: ['Z5'] });
   const r = await LN.runLeaveNow(f.deps);
   assert.equal(f.sent.length, 1);
   assert.equal(r.failed[0].reason, 'sent but state not recorded');
+  f.deps.markAlerted = async (z, id) => { f.store[z] = { isRedAlerted: true, redEventId: id }; };
+  f.deps.nowMs = now + 15 * MIN;
+  await LN.runLeaveNow(f.deps);
+  assert.equal(f.sent.length, 2);
+  assert.equal(f.sent[1].data.eventId, f.sent[0].data.eventId); // phone can de-duplicate by ID
+});
+
+test('LN-15 staff red: eventId uses when staff set the override (zones.updatedAt)', async () => {
+  const setAt = now - 3 * MIN;
+  const f = fakes({ zones: { Z2: { staffOverride: 'red', staffOverrideUntilMs: now + HOUR, overrideSetAtMs: setAt, reports: [] } } });
+  await LN.runLeaveNow(f.deps);
+  assert.equal(f.sent[0].data.eventId, `red_Z2_${Math.floor(setAt / 1000)}`);
+});
+
+test('LN-16 same red period on two runs gives the same eventId; a new report after a fix gives a new one', () => {
+  const z = { reports: [report('confirmed', 10 * MIN)] };
+  const a = LN.redEventId('Z5', R.zoneState(z, now).sinceMs, now);
+  const b = LN.redEventId('Z5', R.zoneState(z, now + 15 * MIN).sinceMs, now + 15 * MIN);
+  assert.equal(a, b);
+  const later = { reports: [{ status: 'confirmed', category: 'flood', createdAtMs: now + 20 * MIN, fixedAtMs: null }] };
+  assert.notEqual(LN.redEventId('Z5', R.zoneState(later, now + 30 * MIN).sinceMs, now + 30 * MIN), a);
 });
 
 test('LN-13 dry run: decides but sends and writes nothing', async () => {
