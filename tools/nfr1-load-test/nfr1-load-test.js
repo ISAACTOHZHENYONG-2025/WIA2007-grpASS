@@ -93,9 +93,17 @@ async function cleanup(db, prefix) {
   const snap = await db.collection('reports').where(FieldPath.documentId(), '>=', prefix).where(FieldPath.documentId(), '<=', end).get();
   let n = 0;
   for (const doc of snap.docs) {
-    const subs = await doc.ref.collection('confirmations').get();
+    // Every subcollection under the report (confirmations today; flags and photos if any ever appear),
+    // then the report itself and its reports_private row.
+    for (const sub of await doc.ref.listCollections()) {
+      const subDocs = await sub.get();
+      for (let i = 0; i < subDocs.docs.length; i += 400) {
+        const batch = db.batch();
+        subDocs.docs.slice(i, i + 400).forEach((c) => batch.delete(c.ref));
+        await batch.commit();
+      }
+    }
     const batch = db.batch();
-    subs.forEach((c) => batch.delete(c.ref));
     batch.delete(doc.ref);
     batch.delete(db.collection('reports_private').doc(doc.id));
     await batch.commit();

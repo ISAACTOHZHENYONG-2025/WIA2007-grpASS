@@ -11,6 +11,19 @@ Owner: Ker Li. Analysis: Jingying. Card: "Write 50-phone NFR1 speed test script"
 - Logs each phone's **time to first snapshot** too.
 - At the end it deletes all of this run's `LOADTEST_` reports. The rain robot's leave-now step ignores `LOADTEST_` reports.
 
+## Timing of one round (default `--gap-sec 12`)
+| Time in round | Step | Measured? |
+|---|---|---|
+| 0 s | Create `LOADTEST_<runId>_<nn>` (unconfirmed, count 1) | no (setup) |
+| 2 s | Test account 1 confirms (count 2) | **yes** (`#c2`) |
+| 4 s | Test account 2 confirms (count 3, confirmed = zone red) | **yes** (`#c3`) |
+| up to 12 s | Wait, so every listener can receive both changes | |
+| 12 s | Mark the report fixed (zone no longer red) | no |
+
+After the last round the script waits **5 s more** for late deliveries, then deletes the run's reports. Anything that has not arrived by then counts as **missed**. Before round 1 it waits 8 s so all listeners have their first snapshot.
+
+**Cleanup** deletes each `LOADTEST_` report, **all** of its subcollections (`confirmations`, and `flags` / `photos` if any exist) and its `reports_private` row.
+
 ## Output (in `results/`, upload to Drive > Testing, not to GitHub)
 | File | Columns |
 |---|---|
@@ -52,6 +65,7 @@ It creates two verified test users in the Auth emulator itself.
 Options: `--listeners 50` `--rounds 10` `--gap-sec 12` (about 2 minutes) `--zone Z1` `--out results`.
 
 ## Notes
+- `node_modules/` and `results/` are ignored by `tools/nfr1-load-test/.gitignore`, so generated files are never committed.
 - During the real run, anyone with the app open sees a test pin in the chosen zone for a few seconds per round.
 - The 50 phones run on one computer and one network, so this tests Firestore under 50 listeners, not 50 different phone networks.
 - `node --test stats.test.js` checks the summary maths.
