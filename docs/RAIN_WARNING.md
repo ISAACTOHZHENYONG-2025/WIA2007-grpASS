@@ -45,3 +45,15 @@ b. **Effective cooldown is 60-75 minutes, not exactly 60.** The timestamp is wri
 c. `firebase-admin` is pinned to **14.5.1** in the workflow. Update it on purpose, not automatically.
 d. Phone backup (Isaac's WorkManager) and leave-now alerts are separate and not handled by this job.
 e. **GitHub Actions schedule throttling (observed 5–9 Dec 2026).** In Ker Li's live-run test log on `main` (`Drive > Testing > KerLi_rain-warning-test-results`), all 13/13 executed runs succeeded (including manual test pushes to `test` and `rain_z6`), but GitHub only fired the 15-minute cron schedule 10 times across 5–9 Dec 2026. Because robot-only rain warnings can arrive hours late, the on-device WorkManager backup check (FR4.1) is required for timely alerts.
+
+## Leave-now alerts (FR4.3)
+Added 11 Dec 2026 (Ker Li). Design by Jingying (11 Dec 2026). The heavy-rain and topic choices (points 1 and 3) were being confirmed with Isaac at the time of writing.
+
+- **Trigger:** a zone **turns red**, using the same rule as the app (`ZoneColourRules.kt`): an active staff override wins (≤ 12 h); else a confirmed, unfixed report younger than 6 h (exactly 6 h = stale). Port: `robot/zone-rules.js`, parity tests P-01 to P-10 in `robot/leave-now.test.js` (same cases as `ZoneColourRulesTest.kt`).
+- **Heavy rain is not a leave-now trigger.** It is the same event as the FR4.1 rain warning above, so no second push is sent for it.
+- **No repeats:** state per zone in `zoneRedAlerts/{zoneId}` (`docs/DATA_LAYOUT.md` 3.11). Newly red and not yet alerted → send, then set `isRedAlerted = true` only after FCM accepts it. Not red → `isRedAlerted = false`. So red → fixed → red is a new alert.
+- **Separate from the rain cooldown:** the leave-now step never reads or writes `zoneWarningCooldowns` (test LN-07).
+- **Message:** data-only, to **that zone's topic only** (`rain_zN`): `type: "leave_now"`, `zoneId`, `eventId = red_<zoneId>_<unixSeconds>`, `android.priority: high`. The app shows it with its own tag (`leave_now_<zoneId>`), so it never replaces the rain warning (tag `rain_warning`).
+- **Workflow:** step "Check red zones and send leave-now alerts" in `rain-warning.yml`, after the rain step. It still runs if the rain step failed (red zones do not need the forecast), but not if the tests or install failed. Manual test input `simulate_red_zone` (only with `dry_run` or `test_topic`). Note: `test_topic` applies to both steps in a manual run.
+- **Limitations:** a red → not red → red change between two runs is missed; GitHub may run the schedule much less often than every 15 min (see above), so a leave-now alert can be late.
+

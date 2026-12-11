@@ -141,6 +141,23 @@ Written only by the GitHub rain-warning robot (service account / Admin SDK), and
 
 Note: no eventId field is stored here. The team's dedupe design (24 Nov) keeps eventId only in the FCM message data.
 
+### 3.11 `zoneRedAlerts` (leave-now alert state per zone)
+Written only by the GitHub robot's leave-now step (service account / Admin SDK). Phones can read it but never write it (`firestore.rules`: read, `allow write: if false`; rule and tests in zy's PR). One document per zone. Separate from `zoneWarningCooldowns`: the rain cooldown never stops a leave-now alert. Design by Jingying (11 Dec 2026), added 11 Dec 2026 (Ker Li).
+
+How it is used on each robot run (every 15 min, see `docs/RAIN_WARNING.md`):
+- Zone red (same rule as the app: active staff override first, else a confirmed, unfixed report under 6 h old) and `isRedAlerted` is not true → send one `leave_now` message to that zone's topic, and **only after FCM accepts it** set `isRedAlerted = true`.
+- Zone not red → set `isRedAlerted = false`, so a later red is a new alert.
+
+| Field | Type | Meaning | Example | Requirement |
+| :--- | :--- | :--- | :--- | :--- |
+| `zoneId` (row name) | text | Zone ID (`Z1` to `Z10`), same as the document name | `Z5` | FR4.3 |
+| `isRedAlerted` | true/false | True while the current red period has already had its leave-now alert | `true` | FR4.3 |
+| `redEventId` | text | ID of the current red period's alert, `red_<zoneId>_<unixSeconds>` (seconds of the run that sent it). Same value as `eventId` in the FCM data | `red_Z5_1796968935` | FR4.3 |
+| `lastLeaveNowSentAt` | time (Firestore Timestamp) | Server time of the last leave-now alert FCM accepted for this zone. Only set after a successful send | `2026-12-11 14:05` | FR4.3 |
+| `updatedAt` | time (Firestore Timestamp) | Server time of the robot's last change to this row | `2026-12-11 14:20` | FR4.3 |
+
+Limitation: a zone that goes red → not red → red again between two robot runs is not seen as a new red period.
+
 ---
 
 ## 4. Stored inside the app as static files (LOCKED — Decision 5 = Option A)
