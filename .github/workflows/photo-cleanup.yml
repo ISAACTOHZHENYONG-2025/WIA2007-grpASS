@@ -1,0 +1,47 @@
+name: photo-cleanup
+
+on:
+  # Daily at 19:00 UTC (03:00 MYT). GitHub can start scheduled runs late, and only runs them from main.
+  schedule:
+    - cron: '0 19 * * *'
+  # Manual run for safe verification. Default is SAFE: dry_run = true (read-only preview).
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: inspect eligible 14-day reports and log only, no photo deletions or stats writes"
+        type: boolean
+        default: true
+
+# Only read access to the repo code. The Firebase key comes from the secret, not from GitHub permissions.
+permissions:
+  contents: read
+
+# Only one photo-cleanup run at a time so scheduled and manual runs never overlap.
+concurrency:
+  group: photo-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup-photos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run cleanup logic tests
+        run: node --test robot/photo-cleanup-logic.test.js
+
+      - name: Install firebase-admin
+        run: npm install --no-save firebase-admin@14.5.1  # pinned version
+
+      - name: Clean up expired report photos
+        run: node robot/photo-cleanup.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          # On scheduled runs inputs.dry_run is empty, so the job runs in LIVE mode.
+          DRY_RUN: ${{ inputs.dry_run }}
