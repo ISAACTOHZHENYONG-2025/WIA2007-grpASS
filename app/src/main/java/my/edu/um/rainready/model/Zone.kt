@@ -25,6 +25,11 @@ data class ZoneSummary(
     /** Why the zone has this status, e.g. "Confirmed by 3 people · 12 min ago". */
     val detail: String,
     val status: ZoneStatus,
+    /**
+     * True when the status comes from the FR5.4 indicative flood-risk score (a forecast-only yellow),
+     * not from a confirmed report or staff. The screens then label it "indicative".
+     */
+    val indicative: Boolean = false,
 )
 
 /** Data older than this shows the grey "can't get new reports" banner (FR2.1). */

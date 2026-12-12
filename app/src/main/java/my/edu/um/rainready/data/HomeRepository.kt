@@ -24,7 +24,7 @@ class SampleHomeRepository(rainy: Boolean = true) : HomeRepository {
             weatherLine = "Heavy rain now, until about 11 AM",
             zones = listOf(
                 ZoneSummary("Z7", "Engineering", "Confirmed by 3 people · 12 min ago", ZoneStatus.FLOODED),
-                ZoneSummary("Z6", "Main Library and DTC", "Heavy rain on low ground until 11 AM", ZoneStatus.CAUTION),
+                ZoneSummary("Z6", "Main Library and DTC", "Heavy rain on low ground until 11 AM", ZoneStatus.CAUTION, indicative = true),
                 ZoneSummary("Z1", "FSKTM", "No problems reported", ZoneStatus.CLEAR),
             ),
             updatedAtMillis = now,

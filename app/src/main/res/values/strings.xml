@@ -12,6 +12,9 @@
     <string name="zone_clear">Clear</string>
     <string name="zone_caution">Caution</string>
     <string name="zone_flooded">Flooded</string>
+    <!-- FR5.4: a yellow from the rain forecast alone is an indicative score, never a confirmed report -->
+    <string name="zone_indicative_score">Indicative flood-risk score, not a confirmed report</string>
+    <string name="map_indicative_note">Yellow from rain: indicative flood-risk score, not a confirmed report</string>
 
     <!-- Home -->
     <string name="home_route_title">Can I get to class?</string>

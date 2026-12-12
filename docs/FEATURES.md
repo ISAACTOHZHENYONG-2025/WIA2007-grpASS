@@ -64,6 +64,8 @@ Each AI feature has a short written justification in the report: why AI adds val
 
 The score never shows red.
 
+*Built in* `risk/FloodRiskScore.kt`. `ZoneColourRules` uses it for the forecast-only yellow, so the map, Home and the route check all show the score. When the forecast or the ground level is missing, `FloodRiskScore` gives no score rather than green, and the zone colour follows its usual stale-weather rule. On screen the score is labelled "indicative" in English and Malay: a tag on the zone's Home card, and a note above the map while the rain makes any zone yellow. Tests: `FloodRiskScoreTest`, and `ZoneRulesRepositoryTest` for which zones get the label.
+
 Module 5 has three required features (FR5.1, FR5.2, FR5.4) without the chatbot.
 
 ---
