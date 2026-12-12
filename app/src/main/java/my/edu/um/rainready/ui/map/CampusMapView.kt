@@ -1,6 +1,8 @@
 package my.edu.um.rainready.ui.map
 
 import android.content.Context
+import android.graphics.PointF
+import android.graphics.RectF
 import android.view.Gravity
 import androidx.compose.ui.graphics.toArgb
 import com.google.gson.JsonObject
@@ -74,6 +76,9 @@ internal class CampusMapView(
     /** Set when the style or tiles fail to load (no internet on first launch, for example). */
     var onLoadFailed: ((String) -> Unit)? = null
 
+    /** Called with the report's ID when the user taps a report pin. Only the full map has taps. */
+    var onReportTap: ((String) -> Unit)? = null
+
     private val zones: List<Feature> = FeatureCollection.fromJson(zonesGeoJson).features().orEmpty()
     private val images = MapImages(context)
     private var map: MapLibreMap? = null
@@ -119,6 +124,32 @@ internal class CampusMapView(
                 isQuickZoomGesturesEnabled = false
             }
         }
+        // Tapping a report pin opens that report (FR3.2). The small route map has no taps.
+        if (interactive) {
+            map.addOnMapClickListener { point ->
+                val reportId = reportAt(map, map.projection.toScreenLocation(point))
+                reportId?.let { onReportTap?.invoke(it) }
+                reportId != null
+            }
+        }
+    }
+
+    /**
+     * The report whose pin is under [tap], or null. A pin image is 34 × 39 dp (with its shadow room),
+     * so the search reaches [TAP_SLOP_DP] further on each side: at least 48 dp to aim at, as Android
+     * asks for. When pins overlap, the one whose round head is nearest the finger wins.
+     */
+    private fun reportAt(map: MapLibreMap, tap: PointF): String? {
+        val dp = context.resources.displayMetrics.density
+        val slop = TAP_SLOP_DP * dp
+        val area = RectF(tap.x - slop, tap.y - slop, tap.x + slop, tap.y + slop)
+        val near = map.queryRenderedFeatures(area, LAYER_PINS).mapNotNull { pin ->
+            val id = pin.getStringProperty(PROP_REPORT_ID) ?: return@mapNotNull null
+            val at = pin.geometry() as? Point ?: return@mapNotNull null
+            val tip = map.projection.toScreenLocation(LatLng(at.latitude(), at.longitude()))
+            PinHit(id, tip.x, tip.y - PIN_HEAD_ABOVE_TIP_DP * dp)
+        }
+        return PinHit.nearest(tap.x, tap.y, near)
     }
 
     /**
@@ -175,7 +206,10 @@ internal class CampusMapView(
         s.getSourceAs<GeoJsonSource>(SRC_LABELS)?.setGeoJson(FeatureCollection.fromFeatures(if (interactive) labelFeatures else emptyList()))
 
         val pins = state.reports.map { r ->
-            val props = JsonObject().apply { addProperty("image", if (r.confirmed) PIN_CONFIRMED else PIN_UNCONFIRMED) }
+            val props = JsonObject().apply {
+                addProperty("image", if (r.confirmed) PIN_CONFIRMED else PIN_UNCONFIRMED)
+                addProperty(PROP_REPORT_ID, r.id) // read back when the pin is tapped
+            }
             Feature.fromGeometry(Point.fromLngLat(r.longitude, r.latitude), props)
         }
         s.getSourceAs<GeoJsonSource>(SRC_PINS)?.setGeoJson(FeatureCollection.fromFeatures(pins))
@@ -275,6 +309,11 @@ internal class CampusMapView(
         private const val LAYER_PINS = "rr-layer-pins"
         private const val PIN_CONFIRMED = "pin-confirmed"
         private const val PIN_UNCONFIRMED = "pin-unconfirmed"
+        private const val PROP_REPORT_ID = "reportId"
+        /** How far past a pin image a tap still counts, in dp. */
+        private const val TAP_SLOP_DP = 8f
+        /** The pin's round head is 22 dp above its tip (MapImages.pin), and the tip marks the spot. */
+        private const val PIN_HEAD_ABOVE_TIP_DP = 22f
 
         private val ZoneStatus.key get() = name.lowercase()
         private val ZoneStatus.rank get() = when (this) { ZoneStatus.FLOODED -> 0; ZoneStatus.CAUTION -> 1; ZoneStatus.CLEAR -> 2 }

@@ -51,6 +51,12 @@
     <string name="map_load_failed_title">Peta tidak dapat dimuatkan</string>
     <string name="map_load_failed_body">Semak sambungan anda. Warna zon masih dipaparkan pada skrin Utama.</string>
 
+    <!-- The sheet that opens when a report pin is tapped (FR3.2) -->
+    <string name="report_sheet_loading">Memuatkan laporan…</string>
+    <string name="report_sheet_gone">Laporan ini tidak lagi tersedia. Ia mungkin telah dipadam.</string>
+    <string name="report_sheet_failed">Laporan tidak dapat dimuatkan. Semak sambungan anda.</string>
+    <string name="report_sheet_retry">Cuba lagi</string>
+
     <!-- Route check -->
 
     <!-- Semakan laluan (FR2.3). Draf: Isaac dan Chen Xi meluluskan teks akhir. -->

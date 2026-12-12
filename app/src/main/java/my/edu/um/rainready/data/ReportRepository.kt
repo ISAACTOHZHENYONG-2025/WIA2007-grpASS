@@ -6,6 +6,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
 import java.util.Date
@@ -214,16 +215,25 @@ private const val MAX_LNG = 101.6651
 
     /**
      * Checks whether the current user has already confirmed this report.
+     * When it can't tell (offline, and the vote was never loaded), it says no rather than throwing:
+     * the report card calls it as it opens, and an exception there would close the app. A second
+     * vote is still refused by [confirmReport]'s transaction and the rules.
      */
     suspend fun hasUserConfirmed(reportId: String): Boolean {
         val uid = auth.currentUser?.uid ?: return false
-        val snap = db.collection("reports")
-            .document(reportId)
-            .collection("confirmations")
-            .document(uid)
-            .get()
-            .await()
-        return snap.exists()
+        return try {
+            db.collection("reports")
+                .document(reportId)
+                .collection("confirmations")
+                .document(uid)
+                .get()
+                .await()
+                .exists()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /**

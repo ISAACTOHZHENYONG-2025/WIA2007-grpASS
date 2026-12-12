@@ -53,6 +53,12 @@
     <string name="map_load_failed_title">The map could not load</string>
     <string name="map_load_failed_body">Check your connection. Zone colours still show on the Home screen.</string>
 
+    <!-- The sheet that opens when a report pin is tapped (FR3.2) -->
+    <string name="report_sheet_loading">Loading report…</string>
+    <string name="report_sheet_gone">This report is no longer available. It may have been deleted.</string>
+    <string name="report_sheet_failed">The report could not load. Check your connection.</string>
+    <string name="report_sheet_retry">Try again</string>
+
     <!-- Route check (FR2.3). The verdict wording is a draft until Isaac and Chen Xi approve it. -->
     <string name="language_code">en</string>
     <string name="route_search">Search buildings</string>
