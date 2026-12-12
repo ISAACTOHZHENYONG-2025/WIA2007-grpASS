@@ -14,8 +14,13 @@ import my.edu.um.rainready.data.ZoneRulesRepository
 import my.edu.um.rainready.model.Verdict
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.zone.ReportInput
+import my.edu.um.rainready.zone.ZoneColour
+import my.edu.um.rainready.zone.ZoneReason
+import my.edu.um.rainready.zone.ZoneState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -52,6 +57,37 @@ class ZoneRulesRepositoryTest {
         assertEquals(listOf("Z5", "Z7", "Z6"), home.zones.take(3).map { it.id })
         assertEquals("Engineering", home.zones[1].name)
         assertEquals("Flood confirmed", home.zones[1].detail)
+    }
+
+    @Test
+    fun onlyTheRainYellowIsLabelledIndicative() = runBlocking {
+        val home = repo.home.first()
+        assertEquals("only Main Library's rain caution is the FR5.4 score", listOf("Z6"), home.zones.filter { it.indicative }.map { it.id })
+        assertTrue(repo.map.first().heavyRainZones.contains("Z6")) // the map shows its indicative note for this zone
+    }
+
+    @Test
+    fun aStaffCautionOrAReportIsNeverIndicative_butOldRainYellowStillIs() {
+        fun state(id: String, colour: ZoneColour, reason: ZoneReason) =
+            ZoneState(id, colour, reason, message = "", computedAtMillis = now)
+        val home = ZoneRulesRepository.toHomeState(
+            listOf(
+                state("Z1", ZoneColour.YELLOW, ZoneReason.STAFF_OVERRIDE),
+                state("Z2", ZoneColour.RED, ZoneReason.CONFIRMED_REPORT),
+                state("Z3", ZoneColour.GREEN, ZoneReason.NO_PROBLEMS_REPORTED),
+                state("Z4", ZoneColour.YELLOW, ZoneReason.RAIN_ON_GROUND).copy(forecastOnly = true),
+                // Weather went stale: the rules keep the earlier rain yellow, which is still only the score.
+                state("Z6", ZoneColour.YELLOW, ZoneReason.RAIN_ON_GROUND).copy(staleWeatherBanner = true),
+            ),
+            zoneLabel = emptyMap(),
+            weatherLine = "",
+        )
+        val indicative = home.zones.associate { it.id to it.indicative }
+        assertFalse(indicative.getValue("Z1"))
+        assertFalse(indicative.getValue("Z2"))
+        assertFalse(indicative.getValue("Z3"))
+        assertTrue(indicative.getValue("Z4"))
+        assertTrue(indicative.getValue("Z6"))
     }
 
     @Test

@@ -97,11 +97,23 @@ class ZoneRulesRepository(
             heavyRainZones = states.filter { it.reason == ZoneReason.RAIN_ON_GROUND }.map { it.zoneId }.toSet(),
         )
 
+        /** FR5.4: a yellow from the rain forecast alone is the indicative flood-risk score, and is labelled so. */
+        fun ZoneState.isIndicativeScore(): Boolean =
+            reason == ZoneReason.RAIN_ON_GROUND && colour == ZoneColour.YELLOW
+
         /** Every zone for Home, most serious first (Home filters to the followed zones itself). */
         fun toHomeState(states: List<ZoneState>, zoneLabel: Map<String, String>, weatherLine: String) = HomeState(
             weatherLine = weatherLine,
             zones = states
-                .map { ZoneSummary(it.zoneId, zoneLabel[it.zoneId] ?: it.zoneId, it.message, it.colour.toZoneStatus()) }
+                .map {
+                    ZoneSummary(
+                        it.zoneId,
+                        zoneLabel[it.zoneId] ?: it.zoneId,
+                        it.message,
+                        it.colour.toZoneStatus(),
+                        indicative = it.isIndicativeScore(),
+                    )
+                }
                 .sortedWith(compareByDescending<ZoneSummary> { it.status }.thenBy { it.id.drop(1).toIntOrNull() ?: 0 }),
             updatedAtMillis = states.maxOfOrNull { it.computedAtMillis } ?: 0L,
         )

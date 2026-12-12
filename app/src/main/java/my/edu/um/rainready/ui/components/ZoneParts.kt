@@ -96,9 +96,12 @@ fun ZoneBadge(status: ZoneStatus, modifier: Modifier = Modifier) {
     }
 }
 
-/** One zone on the Home screen: name, why, and the status badge. */
+/**
+ * One zone on the Home screen: name, why, and the status badge. [indicative] adds the FR5.4 tag that
+ * says the status is an indicative score from the rain forecast, not a confirmed report.
+ */
 @Composable
-fun ZoneCard(name: String, detail: String, status: ZoneStatus, modifier: Modifier = Modifier) {
+fun ZoneCard(name: String, detail: String, status: ZoneStatus, modifier: Modifier = Modifier, indicative: Boolean = false) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -112,9 +115,24 @@ fun ZoneCard(name: String, detail: String, status: ZoneStatus, modifier: Modifie
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (indicative) IndicativeTag()
         }
         ZoneBadge(status)
     }
+}
+
+/** FR5.4: "Indicative flood-risk score, not a confirmed report" as a small tag under the zone's reason. */
+@Composable
+private fun IndicativeTag() {
+    Text(
+        stringResource(R.string.zone_indicative_score),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }
 
 @Preview(showBackground = true)
@@ -129,7 +147,7 @@ private fun ZonePartsPreview() {
                 ZoneStatus.entries.forEach { ZoneBadge(it) }
             }
             ZoneCard("Engineering", "Confirmed by 3 people · 12 min ago", ZoneStatus.FLOODED)
-            ZoneCard("Main Library and DTC", "Heavy rain on low ground until 11 AM", ZoneStatus.CAUTION)
+            ZoneCard("Main Library and DTC", "Heavy rain on low ground until 11 AM", ZoneStatus.CAUTION, indicative = true)
             ZoneCard("FSKTM and Science", "No problems reported", ZoneStatus.CLEAR)
         }
     }

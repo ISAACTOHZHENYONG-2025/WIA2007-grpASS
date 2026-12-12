@@ -96,6 +96,7 @@ fun MapScreen(
         ) {
             MapHeader(state, showLegend, onToggleLegend = { showLegend = !showLegend })
             route?.let { RouteChip(it.title, onClearRoute) }
+            if (state != null && state.heavyRainZones.isNotEmpty()) IndicativeNote()
             if (state != null && stale) {
                 InfoBanner(
                     stringResource(R.string.banner_offline_title),
@@ -153,6 +154,28 @@ private fun RouteChip(title: String, onClear: () -> Unit) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.weight(1f, fill = false))
             TextButton(onClick = onClear) { Text(stringResource(R.string.map_route_clear)) }
+        }
+    }
+}
+
+/**
+ * FR5.4: shown while the rain forecast alone makes a zone yellow, so nobody reads that yellow as a
+ * confirmed report. Says "indicative" in English and Malay.
+ */
+@Composable
+private fun IndicativeNote() {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ZoneSymbol(ZoneStatus.CAUTION, size = 14.dp)
+            Text(
+                stringResource(R.string.map_indicative_note),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
