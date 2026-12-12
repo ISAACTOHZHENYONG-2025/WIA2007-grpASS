@@ -27,6 +27,10 @@ on:
           - missing
           - source_failure
         default: none
+      simulate_red_zone:
+        description: "Optional leave-now SIMULATION: pretend this zone (Z1 to Z10) has a confirmed report. Only with dry run or test_topic"
+        required: false
+        default: ""
 
 # Only read access to the repo code. The Firebase key comes from the secret, not from GitHub permissions.
 permissions:
@@ -51,9 +55,11 @@ jobs:
           node-version: 22
 
       - name: Run logic tests
-        run: node --test robot/rain-logic.test.js
+        id: tests
+        run: node --test robot/rain-logic.test.js robot/leave-now.test.js
 
       - name: Install firebase-admin
+        id: install
         run: npm install --no-save firebase-admin@14.5.1  # pinned version
 
       - name: Check forecast and send warnings
@@ -65,3 +71,15 @@ jobs:
           TEST_TOPIC: ${{ inputs.test_topic }}
           SIMULATE_MM: ${{ inputs.simulate_mm }}
           SIMULATE: ${{ inputs.simulate }}
+
+      # Leave-now (FR4.3): runs even if the rain step failed (e.g. forecast down), because red zones
+      # do not depend on the forecast. It does not run if the tests or the install failed.
+      # Separate from the rain cooldown (uses zoneRedAlerts only).
+      - name: Check red zones and send leave-now alerts
+        if: ${{ !cancelled() && steps.tests.outcome == 'success' && steps.install.outcome == 'success' }}
+        run: node robot/leave-now.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TEST_TOPIC: ${{ inputs.test_topic }}
+          SIMULATE_RED_ZONE: ${{ inputs.simulate_red_zone }}
