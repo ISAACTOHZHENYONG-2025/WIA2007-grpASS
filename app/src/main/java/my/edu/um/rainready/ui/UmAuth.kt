@@ -1,20 +1,37 @@
 package my.edu.um.rainready
 
-import android.util.Patterns
 import com.google.firebase.auth.FirebaseAuth
 import java.util.Locale
 
-object UmAuth {
-    private val auth = FirebaseAuth.getInstance()
+/**
+ * Pure FR1.3 & NFR2 UM email normalization and domain validation rules (JVM unit-testable).
+ */
+object UmEmailRules {
+    val ALLOWED_DOMAINS: Set<String> = setOf("siswa.um.edu.my", "um.edu.my")
 
-    private fun normalized(email: String): String =
-        email.trim().lowercase(Locale.ROOT)
+    private val EMAIL_REGEX = Regex(
+        "^[a-zA-Z0-9+._%\\-]{1,256}@[a-zA-Z0-9][a-zA-Z0-9\\-]{0,64}(\\.[a-zA-Z0-9][a-zA-Z0-9\\-]{0,25})+$"
+    )
 
-    private fun validEmail(email: String): Boolean {
-        val domain = email.substringAfterLast("@", "")
-        return Patterns.EMAIL_ADDRESS.matcher(email).matches() &&
-                domain in setOf("siswa.um.edu.my", "um.edu.my")
+    fun normalize(email: String?): String =
+        email?.trim()?.lowercase(Locale.ROOT).orEmpty()
+
+    fun isValidUmEmail(email: String?): Boolean {
+        val clean = normalize(email)
+        if (clean.isEmpty() || !EMAIL_REGEX.matches(clean)) return false
+        val localPart = clean.substringBefore("@")
+        if (localPart.startsWith('.') || localPart.endsWith('.') || ".." in localPart) return false
+        val domain = clean.substringAfterLast("@", "")
+        return domain in ALLOWED_DOMAINS
     }
+}
+
+object UmAuth {
+    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
+
+    private fun normalized(email: String): String = UmEmailRules.normalize(email)
+
+    private fun validEmail(email: String): Boolean = UmEmailRules.isValidUmEmail(email)
 
     fun createAccount(
         email: String,

@@ -7,8 +7,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import my.edu.um.rainready.UmEmailRules
 import java.io.ByteArrayOutputStream
 import java.util.Date
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -44,6 +47,40 @@ object ConfirmationRules {
     }
 }
 
+/**
+ * Pure NFR2 campus geofence (+100 m margin) and ~20 m coordinate rounding helpers (unit-testable offline).
+ */
+object ReportLocationRules {
+    const val MIN_LAT = 3.1119
+    const val MAX_LAT = 3.1356
+    const val MIN_LNG = 101.6365
+    const val MAX_LNG = 101.6651
+    private const val ROUNDING_SCALE = 5000.0 // 0.0002 deg ~= 22 m at UM latitude
+
+    fun isInsideUm(lat: Double, lng: Double): Boolean =
+        lat in MIN_LAT..MAX_LAT && lng in MIN_LNG..MAX_LNG
+
+    /**
+     * Rounds coordinates to the nearest ~20 m grid point (0.0002 deg). Any coordinate that
+     * starts inside UM bounds stays inside `[MIN_LAT..MAX_LAT]` / `[MIN_LNG..MAX_LNG]` on the
+     * 0.0002 deg grid so boundary points like `MAX_LNG = 101.6651` never overshoot to `101.6652`
+     * and fail `firestore.rules`.
+     */
+    fun roundTo20m(lat: Double, lng: Double): Pair<Double, Double> =
+        roundAxis(lat, MIN_LAT, MAX_LAT) to roundAxis(lng, MIN_LNG, MAX_LNG)
+
+    private fun roundAxis(value: Double, minBound: Double, maxBound: Double): Double {
+        if (!value.isFinite()) return value
+        val rounded = (value * ROUNDING_SCALE).roundToInt() / ROUNDING_SCALE
+        if (value !in minBound..maxBound) return rounded
+        return when {
+            rounded > maxBound -> floor(value * ROUNDING_SCALE) / ROUNDING_SCALE
+            rounded < minBound -> ceil(value * ROUNDING_SCALE) / ROUNDING_SCALE
+            else -> rounded
+        }
+    }
+}
+
 class ReportRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -52,21 +89,16 @@ class ReportRepository(
         private const val MAX_PHOTO_DIMENSION_PX = 800
         private const val MAX_JPEG_BYTES = 100 * 1024
         private const val DAILY_REPORT_LIMIT = 5
-        private const val MIN_LAT = 3.1119
-private const val MAX_LAT = 3.1356
-private const val MIN_LNG = 101.6365
-private const val MAX_LNG = 101.6651
+        const val MIN_LAT = ReportLocationRules.MIN_LAT
+        const val MAX_LAT = ReportLocationRules.MAX_LAT
+        const val MIN_LNG = ReportLocationRules.MIN_LNG
+        const val MAX_LNG = ReportLocationRules.MAX_LNG
         private val VALID_ZONES = (1..10).map { "Z$it" }.toSet()
     }
 
-    fun isUmEmail(email: String?): Boolean {
-        val normalized = email?.trim()?.lowercase() ?: return false
-        return normalized.endsWith("@siswa.um.edu.my") || normalized.endsWith("@um.edu.my")
-    }
+    fun isUmEmail(email: String?): Boolean = UmEmailRules.isValidUmEmail(email)
 
-    fun isInsideUm(lat: Double, lng: Double): Boolean {
-        return lat in MIN_LAT..MAX_LAT && lng in MIN_LNG..MAX_LNG
-    }
+    fun isInsideUm(lat: Double, lng: Double): Boolean = ReportLocationRules.isInsideUm(lat, lng)
 
     /**
      * Resizes a blurred bitmap to <= 800 px on the longest side and compresses
@@ -153,8 +185,7 @@ private const val MAX_LNG = 101.6651
         val createdAt = FieldValue.serverTimestamp()
         val reportRef = db.collection("reports").document()
         val reportId = reportRef.id
-        val roundedLat = (lat * 5000.0).roundToInt() / 5000.0
-        val roundedLng = (lng * 5000.0).roundToInt() / 5000.0
+        val (roundedLat, roundedLng) = ReportLocationRules.roundTo20m(lat, lng)
 
         val batch = db.batch()
 

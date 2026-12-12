@@ -1,6 +1,7 @@
 package my.edu.um.rainready.alerts
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessaging
 
@@ -14,10 +15,16 @@ private const val ZONES_KEY = "followed_zones"
  */
 object ZoneTopicSync {
 
-    fun readSavedFollowedZones(context: Context): Set<String> {
-        val prefs = context.applicationContext.getSharedPreferences(SETTINGS_FILE, Context.MODE_PRIVATE)
-        return prefs.getStringSet(ZONES_KEY, emptySet())?.toSet() ?: emptySet()
-    }
+    fun readSavedFollowedZones(context: Context): Set<String> =
+        readSavedFollowedZones(
+            context.applicationContext.getSharedPreferences(SETTINGS_FILE, Context.MODE_PRIVATE),
+        )
+
+    internal fun readSavedFollowedZones(prefs: SharedPreferences): Set<String> =
+        prefs.getStringSet(ZONES_KEY, emptySet())?.toSet() ?: emptySet()
+
+    internal fun planFromPreferences(prefs: SharedPreferences): TopicSyncPlan =
+        RainWarningLogic.computeTopicSyncPlan(readSavedFollowedZones(prefs))
 
     fun syncFromPreferences(context: Context) {
         val plan = RainWarningLogic.computeTopicSyncPlan(readSavedFollowedZones(context))
