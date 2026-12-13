@@ -57,7 +57,7 @@ import java.util.Date
 /**
  * Campus map (FR2.1, FR2.2), from Figma "04 Map": zones with colour, outline style, symbol and word,
  * grey and red report pins, "Updated" time, a grey banner when data is over 15 minutes old,
- * a colour legend and the OpenStreetMap credit.
+ * a colour legend and the OpenStreetMap credit. Tapping a pin opens that report in a sheet (FR3.2).
  *
  * @param route a route-check path to highlight ("Show on map"), or null.
  * @param onClearRoute called when the user clears the highlighted route.
@@ -74,9 +74,11 @@ fun MapScreen(
 ) {
     val context = LocalContext.current
     val stale = rememberIsStale(state?.updatedAtMillis, clock)
+    // The report whose pin was tapped: its card opens in a sheet (FR3.2). Kept when the phone rotates.
+    var openReportId by rememberSaveable { mutableStateOf<String?>(null) }
     val map = remember {
         val zones = context.assets.open("zones.geojson").bufferedReader().use { it.readText() }
-        CampusMapView(context, zones)
+        CampusMapView(context, zones).apply { onReportTap = { openReportId = it } }
     }
     var loadError by remember { mutableStateOf<String?>(null) }
     var showLegend by rememberSaveable { mutableStateOf(true) }
@@ -136,6 +138,8 @@ fun MapScreen(
             Text("Report")
         }
     }
+
+    openReportId?.let { id -> ReportSheet(reportId = id, onDismiss = { openReportId = null }) }
 }
 
 /** A route-check path for the Map tab to highlight, from "Show on map". */
