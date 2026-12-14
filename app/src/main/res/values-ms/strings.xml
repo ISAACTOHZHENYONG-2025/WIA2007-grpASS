@@ -12,6 +12,9 @@
     <string name="zone_clear">Selamat</string>
     <string name="zone_caution">Berhati-hati</string>
     <string name="zone_flooded">Banjir</string>
+    <!-- FR5.4: kuning kerana ramalan hujan sahaja ialah skor indikatif, bukan laporan yang disahkan -->
+    <string name="zone_indicative_score">Skor risiko banjir indikatif, bukan laporan yang disahkan</string>
+    <string name="map_indicative_note">Kuning kerana hujan: skor risiko banjir indikatif, bukan laporan yang disahkan</string>
 
     <!-- Home -->
     <string name="home_route_title">Bolehkah saya pergi ke kelas?</string>

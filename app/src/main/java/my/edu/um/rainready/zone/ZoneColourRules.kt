@@ -1,5 +1,8 @@
 package my.edu.um.rainready.zone
 
+import my.edu.um.rainready.risk.FloodRiskScore
+import my.edu.um.rainready.risk.RiskScore
+
 object ZoneColourRules {
     private const val STALE_REPORT_MS = 6 * 60 * 60 * 1000L
     private const val STALE_WEATHER_MS = 15 * 60 * 1000L
@@ -111,15 +114,10 @@ object ZoneColourRules {
         )
     }
 
-    // Assumption per Plan 6.2: remove "medium" branch if team decides yellow applies to low ground only
-    internal fun isRainYellow(ground: String?, mm: Double?): Boolean {
-        if (ground == null || mm == null) return false
-        return when (ground.trim().lowercase()) {
-            "low" -> mm >= 5.0
-            "medium" -> mm > 15.0
-            else -> false
-        }
-    }
+    // The forecast-only yellow is the FR5.4 indicative score (low ground from 5 mm, medium ground above
+    // 15 mm), kept in one place so the zone colour and the score can't drift apart.
+    internal fun isRainYellow(ground: String?, mm: Double?): Boolean =
+        FloodRiskScore.indicative(ground, mm) == RiskScore.YELLOW
 
     private fun parseColour(s: String?): ZoneColour? = when (s?.trim()?.lowercase()) {
         "green" -> ZoneColour.GREEN
