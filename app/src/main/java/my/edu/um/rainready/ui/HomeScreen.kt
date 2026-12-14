@@ -161,6 +161,7 @@ fun HomeScreen(
                         name = LocalizedZoneText.zoneLabel(it.id, it.name, isMalay),
                         detail = LocalizedZoneText.zoneDetail(it.detail, isMalay),
                         status = it.status,
+                        indicative = it.indicative,
                     )
                 }
             }

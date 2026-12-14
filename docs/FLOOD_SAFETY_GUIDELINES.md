@@ -13,7 +13,7 @@ Canonical English and Bahasa Melayu text used in the Home **"What do the colours
 | Status | Symbol / Simbol | English | Bahasa Melayu |
 | --- | --- | --- | --- |
 | `CLEAR` | Circle / Bulatan | **Clear:** No confirmed hazard reports or rain caution are active right now. Based on current reports — stay alert if weather worsens. | **Selamat:** Tiada laporan bahaya disahkan atau amaran hujan aktif buat masa ini. Berdasarkan laporan semasa — kekal berwaspada jika cuaca memburuk. |
-| `CAUTION` | Triangle / Segi tiga | **Caution:** Forecast only (moderate or heavy rain expected on low ground) or a staff caution override. Allow extra walking time and avoid low-lying drains. | **Berhati-hati:** Ramalan sahaja (hujan sederhana atau lebat dijangka di kawasan rendah) atau amaran kakitangan. Rancang masa perjalanan tambahan dan elakkan longkang rendah. |
+| `CAUTION` | Triangle / Segi tiga | **Caution:** Forecast only (moderate or heavy rain on low ground, or heavy rain on medium ground) or a staff caution override. Allow extra walking time and avoid low-lying drains. | **Berhati-hati:** Ramalan sahaja (hujan sederhana atau lebat di kawasan rendah, atau hujan lebat di kawasan sederhana) atau amaran kakitangan. Rancang masa perjalanan tambahan dan elakkan longkang rendah. |
 | `FLOODED` | Octagon / Oktagon | **Flooded:** Confirmed hazard report (3+ verified UM users or staff) or a staff flood override. Avoid this zone and take a safer route. | **Banjir:** Laporan bahaya disahkan (3+ pengguna UM disahkan atau kakitangan) atau tindihan banjir kakitangan. Elakkan zon ini dan guna laluan lebih selamat. |
 
 **Report pins / Pin laporan:**

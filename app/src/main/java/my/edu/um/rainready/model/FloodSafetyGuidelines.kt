@@ -36,8 +36,8 @@ object FloodSafetyGuidelines {
         ),
         ZoneLegendEntry(
             status = ZoneStatus.CAUTION,
-            explanationEn = "Forecast only (moderate or heavy rain expected on low ground) or a staff caution override. Allow extra walking time and avoid low-lying drains.",
-            explanationMs = "Ramalan sahaja (hujan sederhana atau lebat dijangka di kawasan rendah) atau amaran kakitangan. Rancang masa perjalanan tambahan dan elakkan longkang rendah.",
+            explanationEn = "Forecast only (moderate or heavy rain on low ground, or heavy rain on medium ground) or a staff caution override. Allow extra walking time and avoid low-lying drains.",
+            explanationMs = "Ramalan sahaja (hujan sederhana atau lebat di kawasan rendah, atau hujan lebat di kawasan sederhana) atau amaran kakitangan. Rancang masa perjalanan tambahan dan elakkan longkang rendah.",
         ),
         ZoneLegendEntry(
             status = ZoneStatus.FLOODED,
