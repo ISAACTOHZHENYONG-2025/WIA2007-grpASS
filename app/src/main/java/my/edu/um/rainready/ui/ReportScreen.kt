@@ -61,6 +61,7 @@ import my.edu.um.rainready.data.PreparedReportPhoto
 import my.edu.um.rainready.data.ReportCategory
 import my.edu.um.rainready.data.ReportRepository
 import my.edu.um.rainready.faceblur.PhotoDecoder
+import my.edu.um.rainready.model.LocalizedReportError
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,7 +99,11 @@ fun ReportScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                locationMessage = e.message ?: context.getString(R.string.report_location_failed)
+                locationMessage = LocalizedReportError.resolve(
+                    context,
+                    e.message,
+                    R.string.report_location_failed,
+                )
             } finally {
                 isLocating = false
             }
@@ -358,7 +363,11 @@ fun ReportScreen(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        statusMessage = e.message ?: context.getString(R.string.report_submit_failed)
+                        statusMessage = LocalizedReportError.resolve(
+                            context,
+                            e.message,
+                            R.string.report_submit_failed,
+                        )
                     } finally {
                         isSubmitting = false
                     }

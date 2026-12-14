@@ -142,6 +142,19 @@
     <string name="report_err_location_timeout">Tidak dapat mengesan lokasi anda. Cuba lagi di luar bangunan.</string>
     <string name="report_err_outside_um">Anda perlu berada di dalam kampus UM untuk menghantar laporan.</string>
     <string name="report_err_outside_zones">Lokasi anda di luar zon kampus yang dipetakan. Cuba lagi dari dalam kampus.</string>
+    <string name="report_err_sign_in_report">Sila log masuk dengan e-mel UM anda terlebih dahulu.</string>
+    <string name="report_err_um_email_report">Hanya e-mel @siswa.um.edu.my atau @um.edu.my yang disahkan boleh melapor.</string>
+    <string name="report_err_invalid_zone">Lokasi yang dipilih bukan dalam zon kampus yang sah.</string>
+    <string name="report_err_attach_photos">Lampirkan 1 hingga 3 foto yang dikaburkan sebelum menghantar.</string>
+    <string name="report_err_daily_limit">Had harian dicapai (5 laporan sehari). Padam laporan lama untuk membuka slot.</string>
+    <string name="report_err_hourly_zone_limit">Laporan untuk zon ini sudah dihantar dalam sejam yang lalu.</string>
+    <string name="report_err_sign_in_confirm">Log masuk dengan e-mel UM anda untuk mengesahkan.</string>
+    <string name="report_err_um_email_confirm">Hanya e-mel @siswa.um.edu.my atau @um.edu.my yang disahkan boleh mengesahkan.</string>
+    <string name="report_err_not_found">Laporan tidak dijumpai.</string>
+    <string name="report_err_already_confirmed">Anda sudah mengesahkan laporan ini.</string>
+    <string name="report_err_already_fixed">Laporan ini telah ditandakan sebagai selesai.</string>
+    <string name="report_err_sign_in_flag">Log masuk dengan e-mel UM anda untuk membenderakan foto.</string>
+    <string name="report_err_already_flagged">Anda sudah membenderakan laporan ini.</string>
 
     <string name="confirm_status">Status: %1$s (%2$d / 3 pengesahan)</string>
     <string name="confirm_status_unconfirmed">belum disahkan</string>

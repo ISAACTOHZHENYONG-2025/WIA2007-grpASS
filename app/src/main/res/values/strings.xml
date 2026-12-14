@@ -143,6 +143,19 @@
     <string name="report_err_location_timeout">Could not get your location. Try again outdoors.</string>
     <string name="report_err_outside_um">You need to be on UM campus to submit a report.</string>
     <string name="report_err_outside_zones">Your location is outside the mapped campus zones. Try again from campus.</string>
+    <string name="report_err_sign_in_report">Please sign in with your UM email first.</string>
+    <string name="report_err_um_email_report">Only verified @siswa.um.edu.my or @um.edu.my emails can report.</string>
+    <string name="report_err_invalid_zone">Selected location is not in a valid campus zone.</string>
+    <string name="report_err_attach_photos">Attach 1 to 3 blurred photos before submitting.</string>
+    <string name="report_err_daily_limit">Daily limit reached (5 reports per day). Delete an older report to free a slot.</string>
+    <string name="report_err_hourly_zone_limit">A report was already posted for this zone in the last hour.</string>
+    <string name="report_err_sign_in_confirm">Sign in with your UM email to confirm.</string>
+    <string name="report_err_um_email_confirm">Only verified @siswa.um.edu.my or @um.edu.my emails can confirm.</string>
+    <string name="report_err_not_found">Report not found.</string>
+    <string name="report_err_already_confirmed">You have already confirmed this report.</string>
+    <string name="report_err_already_fixed">This report has already been marked fixed.</string>
+    <string name="report_err_sign_in_flag">Sign in with your UM email to flag a photo.</string>
+    <string name="report_err_already_flagged">You have already flagged this report.</string>
 
     <string name="confirm_status">Status: %1$s (%2$d / 3 confirmations)</string>
     <string name="confirm_status_unconfirmed">unconfirmed</string>

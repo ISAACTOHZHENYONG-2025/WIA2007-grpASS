@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import my.edu.um.rainready.R
 import my.edu.um.rainready.data.ReportItem
 import my.edu.um.rainready.data.ReportRepository
+import my.edu.um.rainready.model.LocalizedReportError
 
 /**
  * FR3.2 Safe Report Confirmation Card/Sheet.
@@ -116,7 +117,11 @@ fun ReportDetailConfirmationCard(
                                 }
                                 onUpdated()
                             }.onFailure { err ->
-                                feedbackMessage = err.message ?: context.getString(R.string.confirm_failed)
+                                feedbackMessage = LocalizedReportError.resolve(
+                                    context,
+                                    err.message,
+                                    R.string.confirm_failed,
+                                )
                             }
                         }
                     },
@@ -141,7 +146,13 @@ fun ReportDetailConfirmationCard(
                             val res = repository.flagReportPhoto(report.reportId, "face visible")
                             feedbackMessage = res.fold(
                                 onSuccess = { context.getString(R.string.flag_recorded) },
-                                onFailure = { it.message ?: context.getString(R.string.flag_failed) }
+                                onFailure = {
+                                    LocalizedReportError.resolve(
+                                        context,
+                                        it.message,
+                                        R.string.flag_failed,
+                                    )
+                                }
                             )
                         }
                     }
