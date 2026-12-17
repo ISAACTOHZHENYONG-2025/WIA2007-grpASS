@@ -2,6 +2,7 @@ package my.edu.um.rainready
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Color
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import my.edu.um.rainready.alerts.LeaveNowLogic
 import my.edu.um.rainready.alerts.RainWarningDedupeStore
 import my.edu.um.rainready.alerts.RainWarningNotifier
 import my.edu.um.rainready.alerts.RainWarningScheduler
@@ -32,6 +34,9 @@ import org.maplibre.android.MapLibre
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    /** Set when the user taps a leave-now notification (FR4.3); the app then opens the route check. */
+    private val openRouteCheckRequest = mutableStateOf(false)
+
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -44,6 +49,7 @@ class MainActivity : ComponentActivity() {
         FirestoreSetup.useEmulatorIfAsked()
         RainWarningScheduler.initialize(applicationContext)
         maybeRequestNotificationPermission()
+        handleAlertIntent(intent)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
@@ -108,9 +114,26 @@ class MainActivity : ComponentActivity() {
                 LocalConfiguration provides localizedConfiguration,
             ) {
                 RainReadyTheme {
-                    RainReadyApp()
+                    RainReadyApp(
+                        openRouteCheckRequest = openRouteCheckRequest.value,
+                        onRouteCheckOpened = { openRouteCheckRequest.value = false },
+                    )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAlertIntent(intent)
+    }
+
+    private fun handleAlertIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(LeaveNowLogic.EXTRA_OPEN_ROUTE_CHECK, false) == true) {
+            openRouteCheckRequest.value = true
+            // Handle it once, so rotating the screen does not open the route check again.
+            intent.removeExtra(LeaveNowLogic.EXTRA_OPEN_ROUTE_CHECK)
         }
     }
 
