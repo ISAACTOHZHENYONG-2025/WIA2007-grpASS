@@ -3,6 +3,7 @@ package my.edu.um.rainready.alerts
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import my.edu.um.rainready.data.CampusData
 
 private const val TAG = "RainReadyMessagingSvc"
 
@@ -23,10 +24,43 @@ class RainReadyMessagingService : FirebaseMessagingService() {
             "rain_warning" -> handleRainWarning(data)
             // FR4.2: Ker Li will route staff_notice data payloads here.
             "staff_notice" -> Log.d(TAG, "Received staff_notice payload (handler pending FR4.2).")
-            // FR4.3: Ker Li will route leave_now data payloads here.
-            "leave_now" -> Log.d(TAG, "Received leave_now payload (handler pending FR4.3).")
+            "leave_now" -> handleLeaveNow(data)
             else -> Log.d(TAG, "Ignoring unhandled FCM message type=${data["type"]}")
         }
+    }
+
+    /** FR4.3: one notification per red period of a followed zone (robot/leave-now.js sends it). */
+    private fun handleLeaveNow(data: Map<String, String>) {
+        val alert = LeaveNowLogic.parse(data)
+        if (alert == null) {
+            Log.w(TAG, "Ignoring malformed leave_now zoneId=${data["zoneId"]} eventId=${data["eventId"]}")
+            return
+        }
+        val savedZones = ZoneTopicSync.readSavedFollowedZones(applicationContext)
+        if (!LeaveNowLogic.shouldDeliver(alert.zoneId, savedZones)) {
+            Log.d(TAG, "Ignoring leave_now for unfollowed zone=${alert.zoneId}")
+            return
+        }
+        // Check permission before claiming the eventId so a denied prompt doesn't swallow the alert.
+        if (!RainWarningNotifier.hasNotificationPermission(applicationContext)) {
+            Log.i(TAG, "Skipping leave_now: notification permission not granted.")
+            return
+        }
+        if (!LeaveNowDedupeStore.forContext(applicationContext).tryClaim(alert.eventId)) {
+            Log.d(TAG, "Deduplicated leave_now eventId=${alert.eventId}")
+            return
+        }
+        val labels = try {
+            CampusData.load(applicationContext).zoneLabel
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read zone names; using the zone id.", e)
+            emptyMap()
+        }
+        LeaveNowNotifier.showLeaveNow(
+            context = applicationContext,
+            zoneId = alert.zoneId,
+            zoneName = LeaveNowLogic.zoneName(alert.zoneId, labels),
+        )
     }
 
     private fun handleRainWarning(data: Map<String, String>) {

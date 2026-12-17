@@ -108,4 +108,8 @@
     <!-- Pemberitahuan amaran hujan (FR4.1) -->
     <string name="rain_warning_channel_name">Amaran hujan</string>
     <string name="rain_warning_channel_desc">Amaran ramalan hujan lebat untuk zon kampus yang anda ikuti.</string>
+
+    <!-- Leave-now notifications (FR4.3) -->
+    <string name="leave_now_channel_name">Amaran keluar sekarang</string>
+    <string name="leave_now_channel_desc">Amaran apabila zon kampus yang anda ikuti bertukar merah, supaya anda boleh keluar dan mengelakkannya.</string>
 </resources>
