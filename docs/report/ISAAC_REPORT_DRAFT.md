@@ -2,7 +2,7 @@
 
 > **Document status:** Working first draft for the **20 Dec 2026** milestone (Report submission target: **Sat 9 Jan 2027**; hard deadline **12:00 PM Sun 10 Jan 2027**).
 > **Author:** Isaac Toh Zhen Yong (Team Leader, Project Manager & Module 1 Developer)
-> **Scope:** Isaac's assigned report sections (`docs/ROLES.md`), grounded strictly in repository code and docs at `main` (`cfb7179`), with pending PRs (#30, #32, #33) and unrun metrics explicitly marked `[PENDING]`.
+> **Scope:** Isaac's assigned report sections (`docs/ROLES.md`), grounded strictly in repository code and docs at `main` (`6d54e26`), with remaining open PRs (#30, #32, #37, #39) and unrun metrics explicitly marked `[PENDING]`.
 > **Team report limit:** **2,500 words / 15 pages** total across all 6 members (exclusion of tables/references/appendices: `[PENDING — confirm lecturer ruling]`).
 
 ---
@@ -70,7 +70,7 @@ All six developers code against one locked Firestore and asset schema (`docs/DAT
 1. **Notices (`FR4.2`):** Staff post bilingual notices (`textEn` required, `textMs` optional) to `notices/{noticeId}` and delete old notices; the newest displays on `HomeScreen.kt` (`OfficialNoticeHomeCard`) and links to `NoticesScreen.kt`.
 2. **Zone Overrides (`FR2.2`):** Staff view active `ZoneBadge` previews and set (`red`/`yellow`/`green` for 2, 6, or 12 h, clamped by `StaffAdminRules.validateOverride`) or clear `zones/{zoneId}`.
 3. **Report Moderation (`FR3.2`, `FR3.3`):** Staff filter all or flagged reports, confirm instantly, mark fixed (`fixedAt = serverTimestamp()`), inspect decoded Base64 photos, clear flags atomically (`flags/*` + `flagCount = 0`), remove single photos, or atomically delete reports with subcollections and `reports_private/{id}`.
-4. **14-Day Cleanup (`FR3.3`):** Manual "Clean now" (`runCleanupNow()`) deletes expired photos (`>= 14 days`) and writes anonymous summaries (`zoneId`, `category`, MYT `date`, `wasConfirmed`, `timeToFixMinutes`) to `stats/{id}`. Five JVM tests (`StaffAdminRulesTest.kt`) and 20 Firestore rules tests (`firestore.rules.test.mjs`) verify these flows.
+4. **14-Day Cleanup (`FR3.3`):** Manual "Clean now" (`runCleanupNow()`) and the scheduled daily GitHub Actions job (`photo-cleanup.yml`, `robot/photo-cleanup.js`, verified via live `dry_run` on `rainready-app`) delete expired photos (`>= 14 days`) and write anonymous summaries (`zoneId`, `category`, MYT `date`, `wasConfirmed`, `timeToFixMinutes`) to `stats/{id}`. Five JVM tests (`StaffAdminRulesTest.kt`), 23 cleanup-robot tests (`photo-cleanup-logic.test.js`), and 20 Firestore rules tests (`firestore.rules.test.mjs`) verify these flows.
 
 ---
 
@@ -90,7 +90,7 @@ The `alerts/` package delivers duplicate-free backup warnings:
 
 **Impact & Limitations:** RainReady gives UM students accessible, zero-account route advice during storms while preserving bystander privacy through on-device face blurring (`FaceBlurProcessor.kt`) and UM-only photo access. Verified limitations include static hand-mapped paths (14 paths, 35 buildings), single-point rainfall forecasts, Android-only support, and Doze constraints on WorkManager intervals. On **7–8 Dec 2026**, the team applied its cut order ahead of the 20 Dec freeze, cutting optional **FR5.3 (chatbot)**, **number-plate blur**, and **onboarding polish** (open PR #32).
 
-**Verification Status:** On `main` (`cfb7179`), **90 JVM unit tests**, **18 instrumented tests**, **25 robot tests**, **20 Firestore rules tests**, and 9/9 emulator route-check scenarios pass. Formal benchmarks remain `[PENDING]` for 14–20 Dec: **NFR1** 50-phone test (Ker Li, Jingying), **NFR2** 30-photo face-blur test (Emmanuel), **FR5.1** 60-photo AI test (Jingying), and **Usability Round 2** (Isaac).
+**Verification Status:** On `main` (`6d54e26`), **136 JVM unit tests** (including `FR1.2`/`FR1.3`/`FR4.1`/`NFR2` validation, `FR5.4` indicative flood-risk score, and `FR3.2` map pin-tap tests), **18 instrumented tests**, **48 robot tests** (25 rain-warning + 23 photo-cleanup), **4 NFR1 stats tests**, **20 Firestore rules tests**, and 9/9 emulator route-check scenarios pass. Formal benchmarks remain `[PENDING]` for 14–20 Dec: **NFR1** 50-phone test (script merged in `tools/nfr1-load-test/`; Ker Li, Jingying), **NFR2** 30-photo face-blur test (Emmanuel), **FR5.1** 60-photo AI test (Jingying), and **Usability Round 2** (Isaac).
 
 **Team Coordination:** Weekly 15-minute build-first check-ins, protected-`main` PR reviews, buddy pairs, Trello hour logs (`[PENDING]`), and same-day `docs/AI_USAGE_LOG.md` audits (UM Level 2 policy) governed delivery. On 8 Dec 2026, remaining Module 5 tasks were redistributed across Jingying (`FR5.1`), Emmanuel (`FR5.4`, blur test), and Isaac (EN/BM safety guidelines, scope-cut log).
 
@@ -114,6 +114,6 @@ The `alerts/` package delivers duplicate-free backup warnings:
 - [ ] Replace all `[PENDING]` survey metrics (`N`, percentages, charts) from Google Drive > Research.
 - [ ] Insert verified Usability Round 1 (3 testers) and Round 2 (5 testers) results.
 - [ ] Insert verified NFR1 (50-phone speed), NFR2 (30-photo face blur, non-UM & geofence checks), and FR5.1 (60-photo AI check) results after Dec 14–20 testing.
-- [ ] Update pending-PR notes once PR #30 (FR5.1), PR #32 (EN/BM guidelines, legend, full Malay pass, scope cuts), PR #33 (report limits/flags/deletion), and the scheduled cleanup job merge to `main`.
+- [ ] Update pending-PR notes once PR #30 (FR5.1), PR #32 (EN/BM guidelines, legend, full Malay pass, scope cuts), PR #37 (report limits/flags/deletion), and PR #39 (leave-now robot step) merge to `main`.
 - [ ] Compile verified per-member Trello hours and GitHub PR counts for the final Team Roles & Contributions table.
 - [ ] Confirm lecturer ruling on Appendix 2(b) AI Usage Log template and word-count exclusions; trim final merged 6-member report to `<= 2,500` words and `<= 15` pages.
