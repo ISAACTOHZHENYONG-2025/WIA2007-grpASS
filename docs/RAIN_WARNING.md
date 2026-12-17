@@ -47,7 +47,7 @@ d. Phone backup (Isaac's WorkManager) and leave-now alerts are separate and not 
 e. **GitHub Actions schedule throttling (observed 5–9 Dec 2026).** In Ker Li's live-run test log on `main` (`Drive > Testing > KerLi_rain-warning-test-results`), all 13/13 executed runs succeeded (including manual test pushes to `test` and `rain_z6`), but GitHub only fired the 15-minute cron schedule 10 times across 5–9 Dec 2026. Because robot-only rain warnings can arrive hours late, the on-device WorkManager backup check (FR4.1) is required for timely alerts.
 
 ## Leave-now alerts (FR4.3)
-Added 11 Dec 2026 (Ker Li). Design by Jingying (11 Dec 2026). The heavy-rain and topic choices (points 1 and 3) were being confirmed with Isaac at the time of writing.
+Added 11 Dec 2026 (Ker Li). Design by Jingying (11 Dec 2026). Isaac confirmed the heavy-rain and topic choices (points 1 and 3) and the receiver stub on 12 Dec 2026 (PR #39).
 
 - **Trigger:** a zone **turns red**, using the same rule as the app (`ZoneColourRules.kt`): an active staff override wins (≤ 12 h); else a confirmed, unfixed report younger than 6 h (exactly 6 h = stale). Port: `robot/zone-rules.js`, parity tests P-01 to P-10 in `robot/leave-now.test.js` (same cases as `ZoneColourRulesTest.kt`).
 - **Heavy rain is not a leave-now trigger.** It is the same event as the FR4.1 rain warning above, so no second push is sent for it.

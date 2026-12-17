@@ -57,7 +57,7 @@ import java.util.Date
 /**
  * Campus map (FR2.1, FR2.2), from Figma "04 Map": zones with colour, outline style, symbol and word,
  * grey and red report pins, "Updated" time, a grey banner when data is over 15 minutes old,
- * a colour legend and the OpenStreetMap credit.
+ * a colour legend and the OpenStreetMap credit. Tapping a pin opens that report in a sheet (FR3.2).
  *
  * @param route a route-check path to highlight ("Show on map"), or null.
  * @param onClearRoute called when the user clears the highlighted route.
@@ -74,9 +74,11 @@ fun MapScreen(
 ) {
     val context = LocalContext.current
     val stale = rememberIsStale(state?.updatedAtMillis, clock)
+    // The report whose pin was tapped: its card opens in a sheet (FR3.2). Kept when the phone rotates.
+    var openReportId by rememberSaveable { mutableStateOf<String?>(null) }
     val map = remember {
         val zones = context.assets.open("zones.geojson").bufferedReader().use { it.readText() }
-        CampusMapView(context, zones)
+        CampusMapView(context, zones).apply { onReportTap = { openReportId = it } }
     }
     var loadError by remember { mutableStateOf<String?>(null) }
     var showLegend by rememberSaveable { mutableStateOf(true) }
@@ -96,6 +98,7 @@ fun MapScreen(
         ) {
             MapHeader(state, showLegend, onToggleLegend = { showLegend = !showLegend })
             route?.let { RouteChip(it.title, onClearRoute) }
+            if (state != null && state.heavyRainZones.isNotEmpty()) IndicativeNote()
             if (state != null && stale) {
                 InfoBanner(
                     stringResource(R.string.banner_offline_title),
@@ -136,6 +139,8 @@ fun MapScreen(
             Text("Report")
         }
     }
+
+    openReportId?.let { id -> ReportSheet(reportId = id, onDismiss = { openReportId = null }) }
 }
 
 /** A route-check path for the Map tab to highlight, from "Show on map". */
@@ -153,6 +158,28 @@ private fun RouteChip(title: String, onClear: () -> Unit) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.weight(1f, fill = false))
             TextButton(onClick = onClear) { Text(stringResource(R.string.map_route_clear)) }
+        }
+    }
+}
+
+/**
+ * FR5.4: shown while the rain forecast alone makes a zone yellow, so nobody reads that yellow as a
+ * confirmed report. Says "indicative" in English and Malay.
+ */
+@Composable
+private fun IndicativeNote() {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ZoneSymbol(ZoneStatus.CAUTION, size = 14.dp)
+            Text(
+                stringResource(R.string.map_indicative_note),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -155,7 +155,7 @@ fun HomeScreen(
                 )
             } else {
                 visibleZones.forEach {
-                    ZoneCard(it.name, it.detail, it.status)
+                    ZoneCard(it.name, it.detail, it.status, indicative = it.indicative)
                 }
             }
         }
