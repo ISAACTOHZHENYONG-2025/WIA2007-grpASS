@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +66,9 @@ fun RainReadyApp(
     homeRepository: HomeRepository? = null,
     mapRepository: MapRepository? = null,
     routeChecker: RouteChecker? = null,
+    /** True after the user taps a leave-now notification (FR4.3): open the route check once. */
+    openRouteCheckRequest: Boolean = false,
+    onRouteCheckOpened: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val campus = remember { CampusData.load(context) }
@@ -86,6 +90,13 @@ fun RainReadyApp(
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
     val onTab = Tab.entries.any { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
+
+    LaunchedEffect(openRouteCheckRequest) {
+        if (openRouteCheckRequest) {
+            nav.navigate(Routes.ROUTE_CHECK) { launchSingleTop = true }
+            onRouteCheckOpened()
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
