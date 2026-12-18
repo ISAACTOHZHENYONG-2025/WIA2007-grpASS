@@ -114,6 +114,18 @@ Each person writes the part of the report about what they built. Isaac merges an
 | Team roles and contributions | Isaac |
 | References | Everyone for their own sources; Isaac merges |
 
+## Scope cuts and reassignment update (7–8 Dec 2026)
+
+- **Official optional feature cuts (7–8 Dec 2026):** FR5.3 ("Is it safe?" chatbot), number-plate blur (FR5.2 best-effort add-on), and onboarding polish were cut per the schedule's cut order to protect core integration and testing before the 20 Dec feature freeze.
+- **Task reassignments from Chen Xi (8 Dec 2026):**
+  - **Emmanuel:** Build FR5.4 indicative flood-risk score; run the NFR2 30-photo face-blur accuracy test and write the FR5.2 AI justification.
+  - **Jingying:** Complete and run the FR5.1 AI photo-check accuracy test and write the FR5.1 AI justification (after PR #30 is wired and merged).
+  - **Isaac:** Write EN/BM flood safety guidelines (for the Home colour legend & zone explanations), complete the Malay text pass across new screens, and record the Dec 7–8 scope cuts and reassignments.
+- **Corresponding report section ownership updates:**
+  - **FR5.1 AI evaluation / justification:** Jingying
+  - **FR5.2 face-blur test & FR5.4 risk score:** Emmanuel
+  - **Flood safety guidelines, bilingual copy & scope-cut record:** Isaac
+
 ## Evidence
 
 - Trello cards with owner, requirement ID and hours logged

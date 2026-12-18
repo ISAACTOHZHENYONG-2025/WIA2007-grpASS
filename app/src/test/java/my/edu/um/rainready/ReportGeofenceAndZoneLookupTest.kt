@@ -266,6 +266,41 @@ class ReportGeofenceAndZoneLookupTest {
     }
 
     @Test
+    fun campusZoneAt_whenPointNearTwoZonesWithinMargin_picksNearestZone() {
+        val twoZonesGeoJson = """
+            {
+              "type": "FeatureCollection",
+              "features": [
+                {
+                  "type": "Feature",
+                  "properties": { "zoneId": "Z1" },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[101.6500, 3.1200], [101.6510, 3.1200], [101.6510, 3.1210], [101.6500, 3.1210], [101.6500, 3.1200]]]
+                  }
+                },
+                {
+                  "type": "Feature",
+                  "properties": { "zoneId": "Z2" },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[101.6515, 3.1200], [101.6525, 3.1200], [101.6525, 3.1210], [101.6515, 3.1210], [101.6515, 3.1200]]]
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        // Between Z1 (101.6510) and Z2 (101.6515) is ~55 m total: point at 101.6513 is ~33 m from Z1 and ~22 m from Z2.
+        val pointCloserToZ2 = Point.fromLngLat(101.6513, 3.1205)
+        assertEquals("Z2", campusZoneAt(twoZonesGeoJson, pointCloserToZ2, marginMetres = 100.0))
+
+        // Symmetric check: point at 101.6511 is ~11 m from Z1 and ~44 m from Z2.
+        val pointCloserToZ1 = Point.fromLngLat(101.6511, 3.1205)
+        assertEquals("Z1", campusZoneAt(twoZonesGeoJson, pointCloserToZ1, marginMetres = 100.0))
+    }
+
+    @Test
     fun reportLocation_preservesZoneAndCoordinates() {
         val location = ReportLocation(zoneId = "Z6", latitude = 3.1203, longitude = 101.65434)
         assertEquals("Z6", location.zoneId)

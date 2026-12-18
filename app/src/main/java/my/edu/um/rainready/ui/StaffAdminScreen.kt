@@ -1,6 +1,5 @@
 package my.edu.um.rainready.ui
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import android.text.format.DateFormat
 import android.util.Base64
@@ -69,6 +68,7 @@ import my.edu.um.rainready.data.AdminReportSummary
 import my.edu.um.rainready.data.CampusData
 import my.edu.um.rainready.data.OfficialNotice
 import my.edu.um.rainready.data.StaffAdminRepository
+import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.model.zoneStatusOf
 import my.edu.um.rainready.ui.components.ZoneBadge
@@ -90,10 +90,7 @@ fun StaffAdminScreen(
     repository: StaffAdminRepository = remember { StaffAdminRepository() },
 ) {
     val context = LocalContext.current
-    val isMalay = remember {
-        context.getSharedPreferences("rainready_settings", Context.MODE_PRIVATE)
-            .getString("language", "en") == "ms"
-    }
+    val isMalay = stringResource(R.string.language_code) == "ms"
     val zoneLabels = remember { CampusData.load(context).zoneLabel }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -492,7 +489,9 @@ private fun ZoneOverrideAdminSection(
 
         overridesFeed.error?.let { FeedErrorCard(it) }
 
-        val zoneTitle = zoneLabels[selectedZone]?.let { "$selectedZone — $it" } ?: selectedZone
+        val zoneTitle = zoneLabels[selectedZone]?.let {
+            "$selectedZone — ${LocalizedZoneText.zoneLabel(selectedZone, it, isMalay)}"
+        } ?: selectedZone
         val activeOverride = overrides[selectedZone]
         val activeStatus = activeOverride
             ?.takeIf { it.staffOverride.isNotBlank() && (it.staffOverrideUntilMillis == null || it.staffOverrideUntilMillis > System.currentTimeMillis()) }
@@ -553,7 +552,7 @@ private fun ZoneOverrideAdminSection(
         ) {
             val statusChoices = listOf(
                 Triple("red", ZoneStatus.FLOODED, if (isMalay) "Banjir" else "Flooded"),
-                Triple("yellow", ZoneStatus.CAUTION, if (isMalay) "Awas" else "Caution"),
+                Triple("yellow", ZoneStatus.CAUTION, if (isMalay) "Berhati-hati" else "Caution"),
                 Triple("green", ZoneStatus.CLEAR, if (isMalay) "Selamat" else "Clear"),
             )
             statusChoices.forEach { (value, status, label) ->
@@ -580,7 +579,7 @@ private fun ZoneOverrideAdminSection(
 
         val selectedLabelMs = when (selectedColour) {
             "red" -> "Banjir"
-            "yellow" -> "Awas"
+            "yellow" -> "Berhati-hati"
             else -> "Selamat"
         }
         val selectedLabelEn = when (selectedColour) {
@@ -747,13 +746,20 @@ private fun ReportModerationCard(
         else -> if (isMalay) "Belum disahkan" else "unconfirmed"
     }
 
+    val categoryText = when (report.category.trim().lowercase()) {
+        "flood" -> if (isMalay) "Banjir" else "Flood"
+        "fallen_tree", "fallen tree" -> if (isMalay) "Pokok tumbang" else "Fallen tree"
+        "blocked_drain", "blocked drain" -> if (isMalay) "Longkang tersumbat" else "Blocked drain"
+        else -> report.category
+    }
+
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "${report.zoneId} · ${report.category} · $statusText",
+                text = "${report.zoneId} · $categoryText · $statusText",
                 style = MaterialTheme.typography.titleSmall,
             )
             if (report.note.isNotBlank()) {
