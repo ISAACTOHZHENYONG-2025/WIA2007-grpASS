@@ -42,7 +42,7 @@ Every verdict says why using the report's category (for example "Fallen tree con
 
 **FR4.2 Official notices.** Staff shall be able to post a notice that appears as a card on the home screen and as a pop-up to everyone.
 
-**FR4.3 Leave-now alert.** The app shall tell the user to go, and which route to avoid, when a followed zone turns red or heavy rain is about to hit it. The scheduled GitHub job applies the red-zone rule to the reports and sends the push.
+**FR4.3 Leave-now alert.** The app shall tell the user to go, and which route to avoid, when a followed zone turns red. Heavy rain is covered by the FR4.1 rain warning, not by a second leave-now push (team decision, 11 Dec 2026). The scheduled GitHub job applies the red-zone rule to the reports and sends the push.
 
 ## Module 5: AI and Risk (originally Chen Xi; reassigned 8 Dec 2026 — see below)
 
