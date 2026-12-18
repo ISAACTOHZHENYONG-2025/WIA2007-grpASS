@@ -173,4 +173,7 @@
     <string name="flag_recorded">Photo flagged for staff review.</string>
     <string name="flag_failed">Could not flag photo.</string>
     <string name="flag_button">Report a problem</string>
+
+    <!-- Staff-notice pop-up (FR4.2) -->
+    <string name="notice_popup_ok">OK</string>
 </resources>
