@@ -173,6 +173,9 @@
     <string name="flag_failed">Tidak dapat membenderakan foto.</string>
     <string name="flag_button">Lapor masalah</string>
 
+    <!-- Staff-notice pop-up (FR4.2) -->
+    <string name="notice_popup_ok">OK</string>
+
     <!-- Simulate-storm demo switch -->
     <string name="demo_storm_banner">DATA DEMO SIMULASI — SENARIO RIBUT TERKAWAL (BUKAN AMARAN LANGSUNG UM)</string>
     <string name="demo_storm_turn_off">Matikan</string>

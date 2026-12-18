@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +43,9 @@ import my.edu.um.rainready.data.MapRepository
 import my.edu.um.rainready.data.RouteChecker
 import my.edu.um.rainready.data.SampleRouteChecker
 import my.edu.um.rainready.data.StaffAdminRepository
+import my.edu.um.rainready.data.StaffAdminRules
+import my.edu.um.rainready.alerts.StaffNoticePopupLogic
+import my.edu.um.rainready.alerts.StaffNoticeSeenStore
 import my.edu.um.rainready.data.ZoneRulesRepository
 import my.edu.um.rainready.ui.components.DemoStormBanner
 
@@ -100,6 +104,26 @@ fun RainReadyApp(
     val destination = backStack?.destination
     val onTab = Tab.entries.any { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
 
+    // FR4.2 pop-up (option A): watch the newest notice while the app is open and show each new one once.
+    val isMalay = stringResource(R.string.language_code) == "ms"
+    val popupFeed = remember(homeRepository) {
+        if (BuildConfig.SAMPLE_DATA || homeRepository != null) null
+        else StaffAdminRepository().observeNotices(limit = 1)
+    }
+    val newestNotice = popupFeed?.collectAsState(initial = AdminFeed(emptyList()))?.value?.data?.firstOrNull()
+    // Saved across rotation, so an open pop-up stays open; the "seen" record keeps it to one showing.
+    var popupNoticeId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(newestNotice?.noticeId, newestNotice?.createdAtMillis) {
+        val notice = newestNotice ?: return@LaunchedEffect
+        val text = StaffAdminRules.displayNoticeText(notice.textEn, notice.textMs, isMalay)
+        val now = System.currentTimeMillis()
+        if (StaffNoticePopupLogic.shouldPopUp(notice.noticeId, notice.createdAtMillis, text, now) &&
+            StaffNoticeSeenStore.forContext(context).tryClaim(notice.noticeId, now)
+        ) {
+            popupNoticeId = notice.noticeId
+        }
+    }
+
     LaunchedEffect(openRouteCheckRequest) {
         if (openRouteCheckRequest) {
             nav.navigate(Routes.ROUTE_CHECK) { launchSingleTop = true }
@@ -140,6 +164,21 @@ fun RainReadyApp(
             }
         },
     ) { innerPadding ->
+        val popupNotice = newestNotice?.takeIf { it.noticeId == popupNoticeId }
+        if (popupNotice != null) {
+            StaffNoticeDialog(
+                text = StaffAdminRules.displayNoticeText(popupNotice.textEn, popupNotice.textMs, isMalay),
+                onDismiss = { popupNoticeId = null },
+                onViewAll = {
+                    popupNoticeId = null
+                    nav.navigate(Tab.NOTICES.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
