@@ -184,10 +184,12 @@ fun RainReadyApp(
                 val noticesFeed = noticesFlow
                     ?.collectAsState(initial = AdminFeed(emptyList()))
                     ?.value
+                var showLegend by remember { mutableStateOf(false) }
                 state?.let {
                     HomeScreen(
                         state = it,
                         onChooseBuilding = { nav.navigate(Routes.ROUTE_CHECK) },
+                        onShowLegend = { showLegend = true },
                         latestNotice = noticesFeed?.data?.firstOrNull(),
                         onOpenNotices = {
                             nav.navigate(Tab.NOTICES.route) {
@@ -197,6 +199,9 @@ fun RainReadyApp(
                             }
                         },
                     )
+                }
+                if (showLegend) {
+                    ColourLegendDialog(onDismiss = { showLegend = false })
                 }
             }
             composable(Tab.MAP.route) {

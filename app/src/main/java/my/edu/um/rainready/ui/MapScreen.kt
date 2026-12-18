@@ -82,9 +82,10 @@ fun MapScreen(
     }
     var loadError by remember { mutableStateOf<String?>(null) }
     var showLegend by rememberSaveable { mutableStateOf(true) }
+    val lang = stringResource(R.string.language_code)
     MapLifecycle(map)
     LaunchedEffect(map) { map.onLoadFailed = { loadError = it } }
-    LaunchedEffect(state) { state?.let(map::render) }
+    LaunchedEffect(state, lang) { state?.let { map.render(it, context) } }
     LaunchedEffect(route) { map.showRoute(route?.main, route?.others.orEmpty()) }
 
     Box(modifier.fillMaxSize()) {
@@ -136,7 +137,7 @@ fun MapScreen(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 12.dp),
         ) {
-            Text("Report")
+            Text(stringResource(R.string.map_report_button))
         }
     }
 
