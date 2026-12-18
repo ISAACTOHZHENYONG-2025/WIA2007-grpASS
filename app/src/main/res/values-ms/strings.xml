@@ -172,4 +172,11 @@
     <string name="flag_recorded">Foto dibenderakan untuk semakan kakitangan.</string>
     <string name="flag_failed">Tidak dapat membenderakan foto.</string>
     <string name="flag_button">Lapor masalah</string>
+
+    <!-- Simulate-storm demo switch -->
+    <string name="demo_storm_banner">DATA DEMO SIMULASI — SENARIO RIBUT TERKAWAL (BUKAN AMARAN LANGSUNG UM)</string>
+    <string name="demo_storm_turn_off">Matikan</string>
+    <string name="demo_storm_section_title">Kawalan demo (Debug)</string>
+    <string name="demo_storm_switch_label">Simulasi ribut (Demo)</string>
+    <string name="demo_storm_switch_help">Memainkan senario ribut demo berlabel pada Utama, Peta, dan Semak Laluan tanpa mengubah data langsung Firestore.</string>
 </resources>

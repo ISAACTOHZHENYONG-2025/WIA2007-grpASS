@@ -173,4 +173,11 @@
     <string name="flag_recorded">Photo flagged for staff review.</string>
     <string name="flag_failed">Could not flag photo.</string>
     <string name="flag_button">Report a problem</string>
+
+    <!-- Simulate-storm demo switch -->
+    <string name="demo_storm_banner">SIMULATED DEMO DATA — SCRIPTED STORM SCENARIO (NOT A LIVE UM ALERT)</string>
+    <string name="demo_storm_turn_off">Turn off</string>
+    <string name="demo_storm_section_title">Demo controls (Debug)</string>
+    <string name="demo_storm_switch_label">Simulate storm (Demo)</string>
+    <string name="demo_storm_switch_help">Plays a clearly labelled scripted storm scenario on Home, Map, and Route Check without modifying live Firestore data.</string>
 </resources>
