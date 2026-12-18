@@ -112,4 +112,7 @@
     <!-- Leave-now notifications (FR4.3) -->
     <string name="leave_now_channel_name">Amaran keluar sekarang</string>
     <string name="leave_now_channel_desc">Amaran apabila zon kampus yang anda ikuti bertukar merah, supaya anda boleh keluar dan mengelakkannya.</string>
+
+    <!-- Staff-notice pop-up (FR4.2) -->
+    <string name="notice_popup_ok">OK</string>
 </resources>

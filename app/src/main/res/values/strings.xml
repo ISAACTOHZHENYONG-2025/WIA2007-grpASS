@@ -113,4 +113,7 @@
     <!-- Leave-now notifications (FR4.3) -->
     <string name="leave_now_channel_name">Leave-now alerts</string>
     <string name="leave_now_channel_desc">Alerts when a campus zone you follow turns red, so you can leave and avoid it.</string>
+
+    <!-- Staff-notice pop-up (FR4.2) -->
+    <string name="notice_popup_ok">OK</string>
 </resources>

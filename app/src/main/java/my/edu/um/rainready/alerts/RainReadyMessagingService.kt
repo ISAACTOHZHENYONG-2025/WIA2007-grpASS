@@ -22,8 +22,9 @@ class RainReadyMessagingService : FirebaseMessagingService() {
         val data = message.data
         when (data["type"]) {
             "rain_warning" -> handleRainWarning(data)
-            // FR4.2: Ker Li will route staff_notice data payloads here.
-            "staff_notice" -> Log.d(TAG, "Received staff_notice payload (handler pending FR4.2).")
+            // FR4.2 uses an in-app pop-up (option A, 17 Dec): nothing sends a staff_notice push yet
+            // (Spark plan, no Cloud Functions). Kept so a future push is ignored safely, not crashed on.
+            "staff_notice" -> Log.d(TAG, "Received staff_notice payload; FR4.2 shows notices in the app instead.")
             "leave_now" -> handleLeaveNow(data)
             else -> Log.d(TAG, "Ignoring unhandled FCM message type=${data["type"]}")
         }
