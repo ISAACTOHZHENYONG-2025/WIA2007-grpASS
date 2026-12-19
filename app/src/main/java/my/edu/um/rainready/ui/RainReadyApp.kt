@@ -2,6 +2,7 @@ package my.edu.um.rainready.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -35,6 +36,8 @@ import my.edu.um.rainready.BuildConfig
 import my.edu.um.rainready.R
 import my.edu.um.rainready.data.AdminFeed
 import my.edu.um.rainready.data.CampusData
+import my.edu.um.rainready.data.DemoStormController
+import my.edu.um.rainready.data.DemoStormScenario
 import my.edu.um.rainready.data.HomeRepository
 import my.edu.um.rainready.data.MapRepository
 import my.edu.um.rainready.data.RouteChecker
@@ -44,6 +47,7 @@ import my.edu.um.rainready.data.StaffAdminRules
 import my.edu.um.rainready.alerts.StaffNoticePopupLogic
 import my.edu.um.rainready.alerts.StaffNoticeSeenStore
 import my.edu.um.rainready.data.ZoneRulesRepository
+import my.edu.um.rainready.ui.components.DemoStormBanner
 
 /** The four bottom-bar tabs from the Figma nav bar. */
 enum class Tab(val route: String, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
@@ -80,10 +84,15 @@ fun RainReadyApp(
     // One zone feed for Home, the map and the route check: Jingying's zone colour rules run over the
     // live reports and staff overrides (Firestore) and the rain forecast (Open-Meteo). Demo builds made
     // with -Prainready.sampleData=true use the sample inputs instead.
-    val zones = remember {
+    val isDemoStorm by DemoStormController.enabled.collectAsState()
+    val liveZones = remember {
         if (BuildConfig.SAMPLE_DATA) ZoneRulesRepository.sample(campus)
         else ZoneRulesRepository.live(campus, FirebaseFirestore.getInstance(), scope)
     }
+    val demoZones = remember(isDemoStorm) {
+        if (isDemoStorm) DemoStormScenario.repository(campus) else null
+    }
+    val zones = demoZones ?: liveZones
     val home = homeRepository ?: zones
     val map = mapRepository ?: zones
     // The route checker follows the same map data, so a new report changes the verdict by itself.
@@ -170,11 +179,19 @@ fun RainReadyApp(
                 },
             )
         }
-        NavHost(
-            navController = nav,
-            startDestination = Tab.HOME.route,
-            modifier = Modifier.padding(innerPadding),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
         ) {
+            if (isDemoStorm) {
+                DemoStormBanner(onTurnOff = { DemoStormController.setEnabled(false) })
+            }
+            NavHost(
+                navController = nav,
+                startDestination = Tab.HOME.route,
+                modifier = Modifier.weight(1f),
+            ) {
             composable(Tab.HOME.route) {
                 val state by home.home.collectAsState(initial = null)
                 val noticesFlow = remember(homeRepository) {
@@ -251,6 +268,7 @@ fun RainReadyApp(
                     onBack = { nav.popBackStack() },
                 )
             }
+        }
         }
     }
 }

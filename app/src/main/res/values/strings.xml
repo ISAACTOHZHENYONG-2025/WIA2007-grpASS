@@ -176,4 +176,11 @@
 
     <!-- Staff-notice pop-up (FR4.2) -->
     <string name="notice_popup_ok">OK</string>
+
+    <!-- Simulate-storm demo switch -->
+    <string name="demo_storm_banner">SIMULATED DEMO DATA — SCRIPTED STORM SCENARIO (NOT A LIVE UM ALERT)</string>
+    <string name="demo_storm_turn_off">Turn off</string>
+    <string name="demo_storm_section_title">Demo controls (Debug)</string>
+    <string name="demo_storm_switch_label">Simulate storm (Demo)</string>
+    <string name="demo_storm_switch_help">Plays a clearly labelled scripted storm scenario on Home, Map, and Route Check without modifying live Firestore data.</string>
 </resources>
