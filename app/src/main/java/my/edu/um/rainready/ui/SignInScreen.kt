@@ -3,6 +3,8 @@ package my.edu.um.rainready.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -144,6 +147,14 @@ private fun extractErrorCode(message: String, prefix: String, suffix: String): S
     return code.takeIf { it.isNotBlank() }
 }
 
+private val UM_EMAIL_DOMAINS = listOf("@siswa.um.edu.my", "@um.edu.my")
+
+internal fun applyUmDomain(currentEmail: String, domain: String): String {
+    val localPart = currentEmail.trim().substringBefore("@")
+    return "$localPart$domain"
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SignInScreen(onBack: () -> Unit) {
     val isMalay = LocalConfiguration.current.locales[0].language == "ms"
@@ -189,26 +200,38 @@ fun SignInScreen(onBack: () -> Unit) {
             }
         )
 
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = {
-                Text(if (isMalay) "E-mel UM" else "UM email")
-            },
-            supportingText = {
-                Text(
-                    if (isMalay) "@siswa.um.edu.my atau @um.edu.my"
-                    else "@siswa.um.edu.my or @um.edu.my"
-                )
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next,
-            ),
-            singleLine = true,
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = {
+                    Text(if (isMalay) "E-mel UM" else "UM email")
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next,
+                ),
+                singleLine = true,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                UM_EMAIL_DOMAINS.forEach { domain ->
+                    val selected = email.trim().endsWith(domain, ignoreCase = true)
+                    FilterChip(
+                        selected = selected,
+                        onClick = { email = applyUmDomain(email, domain) },
+                        enabled = !busy,
+                        label = { Text(domain) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
+        }
 
         OutlinedTextField(
             value = password,

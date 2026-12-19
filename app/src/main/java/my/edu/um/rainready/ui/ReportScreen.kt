@@ -6,6 +6,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +32,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -49,7 +54,10 @@ import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
@@ -207,17 +215,31 @@ fun ReportScreen(
         }
     }
 
+    BackHandler(enabled = isSubmitting) {}
+
     if (showPrivacyNotice) {
+        // Resolve strings before AlertDialog opens its own window so live EN/BM switching holds (FR1.1).
+        val privacyTitle = stringResource(R.string.report_privacy_notice_title)
+        val privacyBody = stringResource(R.string.report_privacy_notice_body)
+        val privacyConfirm = stringResource(R.string.report_privacy_notice_confirm)
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.report_privacy_notice_title)) },
-            text = { Text(stringResource(R.string.report_privacy_notice_body)) },
+            title = {
+                Text(
+                    text = privacyTitle,
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
+            text = { Text(privacyBody) },
             confirmButton = {
-                TextButton(onClick = {
-                    privacyPrefs.edit().putBoolean("seen_first_report_privacy_notice", true).apply()
-                    showPrivacyNotice = false
-                }) {
-                    Text(stringResource(R.string.report_privacy_notice_confirm))
+                TextButton(
+                    onClick = {
+                        privacyPrefs.edit().putBoolean("seen_first_report_privacy_notice", true).apply()
+                        showPrivacyNotice = false
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(privacyConfirm)
                 }
             }
         )
@@ -226,20 +248,26 @@ fun ReportScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(onClick = onBack, enabled = !isSubmitting) {
-                Text(stringResource(R.string.back))
+            IconButton(onClick = onBack, enabled = !isSubmitting) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.back),
+                )
             }
             Text(
                 text = stringResource(R.string.report_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
         }
 
@@ -294,6 +322,7 @@ fun ReportScreen(
             value = note,
             onValueChange = { if (it.length <= 300) note = it },
             label = { Text(stringResource(R.string.report_note_label)) },
+            supportingText = { Text("${note.length} / 300") },
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -403,7 +432,11 @@ fun ReportScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (isSubmitting) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
             } else {
                 Text(stringResource(R.string.report_submit_button))
             }

@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import my.edu.um.rainready.R
@@ -75,6 +80,11 @@ fun ReportDetailConfirmationCard(
 
     // "Report a problem" reason picker dialog (FR3.3)
     if (showFlagDialog) {
+        // Resolve strings before AlertDialog opens its own window so live EN/BM switching holds (FR1.1).
+        val flagDialogTitle = stringResource(R.string.flag_dialog_title)
+        val flagDialogHelp = stringResource(R.string.flag_dialog_help)
+        val flagSubmitLabel = stringResource(R.string.flag_submit_button)
+        val cancelLabel = stringResource(R.string.report_dialog_cancel)
         val reasons = listOf(
             "face visible" to stringResource(R.string.flag_reason_face_visible),
             "wrong place" to stringResource(R.string.flag_reason_wrong_place),
@@ -82,18 +92,34 @@ fun ReportDetailConfirmationCard(
         )
         AlertDialog(
             onDismissRequest = { showFlagDialog = false },
-            title = { Text(stringResource(R.string.flag_dialog_title)) },
+            title = {
+                Text(
+                    text = flagDialogTitle,
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = stringResource(R.string.flag_dialog_help),
+                        text = flagDialogHelp,
                         style = MaterialTheme.typography.bodySmall
                     )
                     reasons.forEach { (key, label) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = selectedFlagReason == key,
+                                    role = Role.RadioButton,
+                                    onClick = { selectedFlagReason = key },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             RadioButton(
                                 selected = selectedFlagReason == key,
-                                onClick = { selectedFlagReason = key }
+                                onClick = null
                             )
                             Text(text = label)
                         }
@@ -101,34 +127,40 @@ fun ReportDetailConfirmationCard(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showFlagDialog = false
-                    scope.launch {
-                        val res = repository.flagReportPhoto(report.reportId, selectedFlagReason)
-                        res.onSuccess { outcome ->
-                            flagCount = outcome.newFlagCount
-                            alreadyFlagged = true
-                            feedbackMessage = if (outcome.photoHidden) {
-                                context.getString(R.string.flag_recorded_hidden, flagCount)
-                            } else {
-                                context.getString(R.string.flag_recorded_count, flagCount)
+                TextButton(
+                    onClick = {
+                        showFlagDialog = false
+                        scope.launch {
+                            val res = repository.flagReportPhoto(report.reportId, selectedFlagReason)
+                            res.onSuccess { outcome ->
+                                flagCount = outcome.newFlagCount
+                                alreadyFlagged = true
+                                feedbackMessage = if (outcome.photoHidden) {
+                                    context.getString(R.string.flag_recorded_hidden, flagCount)
+                                } else {
+                                    context.getString(R.string.flag_recorded_count, flagCount)
+                                }
+                                onUpdated()
+                            }.onFailure { err ->
+                                feedbackMessage = LocalizedReportError.resolve(
+                                    context,
+                                    err.message,
+                                    R.string.flag_failed,
+                                )
                             }
-                            onUpdated()
-                        }.onFailure { err ->
-                            feedbackMessage = LocalizedReportError.resolve(
-                                context,
-                                err.message,
-                                R.string.flag_failed,
-                            )
                         }
-                    }
-                }) {
-                    Text(stringResource(R.string.flag_submit_button))
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(flagSubmitLabel)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showFlagDialog = false }) {
-                    Text(stringResource(R.string.report_dialog_cancel))
+                TextButton(
+                    onClick = { showFlagDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(cancelLabel)
                 }
             }
         )
@@ -136,40 +168,55 @@ fun ReportDetailConfirmationCard(
 
     // "Delete my report" confirmation dialog (FR3.3)
     if (showDeleteDialog) {
+        val deleteTitle = stringResource(R.string.delete_report_dialog_title)
+        val deleteBody = stringResource(R.string.delete_report_dialog_body)
+        val deleteConfirm = stringResource(R.string.delete_report_confirm)
+        val cancelLabel = stringResource(R.string.report_dialog_cancel)
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.delete_report_dialog_title)) },
+            title = {
+                Text(
+                    text = deleteTitle,
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = {
-                Text(stringResource(R.string.delete_report_dialog_body))
+                Text(deleteBody)
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                    scope.launch {
-                        isDeleting = true
-                        val res = repository.deleteOwnReport(report.reportId)
-                        isDeleting = false
-                        res.onSuccess {
-                            feedbackMessage = context.getString(R.string.delete_report_success)
-                            onDeleted()
-                        }.onFailure { err ->
-                            feedbackMessage = LocalizedReportError.resolve(
-                                context,
-                                err.message,
-                                R.string.delete_report_failed,
-                            )
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        scope.launch {
+                            isDeleting = true
+                            val res = repository.deleteOwnReport(report.reportId)
+                            isDeleting = false
+                            res.onSuccess {
+                                feedbackMessage = context.getString(R.string.delete_report_success)
+                                onDeleted()
+                            }.onFailure { err ->
+                                feedbackMessage = LocalizedReportError.resolve(
+                                    context,
+                                    err.message,
+                                    R.string.delete_report_failed,
+                                )
+                            }
                         }
-                    }
-                }) {
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text(
-                        stringResource(R.string.delete_report_confirm),
+                        deleteConfirm,
                         color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(stringResource(R.string.report_dialog_cancel))
+                TextButton(
+                    onClick = { showDeleteDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(cancelLabel)
                 }
             }
         )

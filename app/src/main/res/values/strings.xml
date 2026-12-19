@@ -70,6 +70,7 @@
     <!-- Route check (FR2.3). The verdict wording is a draft until Isaac and Chen Xi approve it. -->
     <string name="language_code">en</string>
     <string name="route_search">Search buildings</string>
+    <string name="route_search_clear">Clear</string>
     <string name="route_from_location">From your location, near %s</string>
     <string name="route_from_building">From %s</string>
     <string name="route_change_start">Change</string>

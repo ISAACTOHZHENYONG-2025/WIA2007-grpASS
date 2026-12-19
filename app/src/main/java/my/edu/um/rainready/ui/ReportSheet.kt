@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,9 +57,15 @@ fun ReportSheet(
             ReportLoad.Loading -> SheetMessage(stringResource(R.string.report_sheet_loading), busy = true)
             ReportLoad.Gone -> SheetMessage(stringResource(R.string.report_sheet_gone))
             ReportLoad.Failed -> SheetMessage(stringResource(R.string.report_sheet_failed)) {
-                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.report_sheet_retry)) }
+                TextButton(
+                    onClick = { attempt++ },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.report_sheet_retry)) }
             }
-            is ReportLoad.Loaded -> ReportDetailConfirmationCard(report = now.report)
+            is ReportLoad.Loaded -> ReportDetailConfirmationCard(
+                report = now.report,
+                onDeleted = onDismiss,
+            )
         }
     }
 }

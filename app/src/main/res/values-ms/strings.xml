@@ -70,6 +70,7 @@
     <!-- Semakan laluan (FR2.3). Draf: Isaac dan Chen Xi meluluskan teks akhir. -->
     <string name="language_code">ms</string>
     <string name="route_search">Cari bangunan</string>
+    <string name="route_search_clear">Kosongkan</string>
     <string name="route_from_location">Dari lokasi anda, berhampiran %s</string>
     <string name="route_from_building">Dari %s</string>
     <string name="route_change_start">Tukar</string>
