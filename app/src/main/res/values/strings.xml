@@ -17,6 +17,7 @@
     <string name="map_indicative_note">Yellow from rain: indicative flood-risk score, not a confirmed report</string>
 
     <!-- Home -->
+    <string name="home_loading">Loading campus conditions…</string>
     <string name="home_route_title">Can I get to class?</string>
     <string name="home_route_body">Pick the building you are going to. We check every path against live reports.</string>
     <string name="home_choose_building">Choose a building</string>
@@ -25,6 +26,10 @@
     <string name="home_colour_legend">What do the colours mean?</string>
     <string name="home_official_notice">Official notice</string>
     <string name="home_view_all_notices">View all</string>
+
+    <!-- Notices -->
+    <string name="notices_empty_title">No official notices</string>
+    <string name="notices_empty_body">No official staff notices at the moment.</string>
 
     <plurals name="banner_flooded_title">
         <item quantity="one">Flooding reported in %d zone</item>
