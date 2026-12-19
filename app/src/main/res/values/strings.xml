@@ -158,8 +158,19 @@
     <string name="report_err_not_found">Report not found.</string>
     <string name="report_err_already_confirmed">You have already confirmed this report.</string>
     <string name="report_err_already_fixed">This report has already been marked fixed.</string>
+    <string name="report_err_stale_confirm">This report is older than 6 hours and can no longer be confirmed.</string>
     <string name="report_err_sign_in_flag">Sign in with your UM email to flag a photo.</string>
+    <string name="report_err_um_email_flag">Only verified @siswa.um.edu.my or @um.edu.my emails can flag photos.</string>
     <string name="report_err_already_flagged">You have already flagged this report.</string>
+    <string name="report_err_sign_in_delete">Sign in with your UM email to delete your report.</string>
+    <string name="report_err_um_email_delete">Only verified UM accounts can delete reports.</string>
+    <string name="report_err_outside_um_confirm">You must be inside Universiti Malaya campus to confirm a report.</string>
+    <string name="report_err_duplicate_within_50m">An open report already exists within 50 m. Tap \"Still flooded\" on that pin to confirm it instead.</string>
+
+    <string name="report_privacy_notice_title">Before Your First Report</string>
+    <string name="report_privacy_notice_body">To protect your privacy and others on campus:\n• Faces in photos are blurred on your phone before upload (no unblurred photos leave your device).\n• Photo metadata (EXIF) is stripped and your GPS location is rounded to ~20 m.\n• Your UM identity is hidden from other students and photos are auto-deleted after 14 days.</string>
+    <string name="report_privacy_notice_confirm">Got it, continue</string>
+    <string name="report_dialog_cancel">Cancel</string>
 
     <string name="confirm_status">Status: %1$s (%2$d / 3 confirmations)</string>
     <string name="confirm_status_unconfirmed">unconfirmed</string>
@@ -171,8 +182,25 @@
     <string name="confirm_button_confirmed">Confirmed</string>
     <string name="confirm_button_still_flooded">Still flooded</string>
     <string name="flag_recorded">Photo flagged for staff review.</string>
+    <string name="flag_recorded_count">Problem reported (%d/3 flags).</string>
+    <string name="flag_recorded_hidden">Photo flagged (%d/3) and hidden until staff review.</string>
     <string name="flag_failed">Could not flag photo.</string>
     <string name="flag_button">Report a problem</string>
+    <string name="flag_button_flagged">Flagged</string>
+    <string name="flag_dialog_title">Report a Problem</string>
+    <string name="flag_dialog_help">3 flags from different students will hide the photo until staff review.</string>
+    <string name="flag_reason_face_visible">Unblurred face visible</string>
+    <string name="flag_reason_wrong_place">Wrong campus location</string>
+    <string name="flag_reason_spam">Spam or not a hazard</string>
+    <string name="flag_submit_button">Submit Flag</string>
+    <string name="flag_photos_hidden_notice">Photos hidden pending staff review (%d flags).</string>
+    <string name="delete_report_dialog_title">Delete Your Report?</string>
+    <string name="delete_report_dialog_body">This permanently removes your report, photos, and confirmations, and frees up 1 slot in your daily 5-report limit.</string>
+    <string name="delete_report_confirm">Delete</string>
+    <string name="delete_report_button">Delete My Report</string>
+    <string name="delete_report_deleting">Deleting…</string>
+    <string name="delete_report_success">Report deleted. Your daily slot has been freed.</string>
+    <string name="delete_report_failed">Could not delete report.</string>
 
     <!-- Staff-notice pop-up (FR4.2) -->
     <string name="notice_popup_ok">OK</string>

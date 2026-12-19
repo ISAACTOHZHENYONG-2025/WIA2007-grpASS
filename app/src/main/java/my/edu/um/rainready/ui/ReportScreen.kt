@@ -210,21 +210,14 @@ fun ReportScreen(
     if (showPrivacyNotice) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Before Your First Report") },
-            text = {
-                Text(
-                    "To protect your privacy and others on campus:\n" +
-                            "• Faces in photos are blurred on your phone before upload (no unblurred photos leave your device).\n" +
-                            "• Photo metadata (EXIF) is stripped and your GPS location is rounded to ~20 m.\n" +
-                            "• Your UM identity is hidden from other students and photos are auto-deleted after 14 days."
-                )
-            },
+            title = { Text(stringResource(R.string.report_privacy_notice_title)) },
+            text = { Text(stringResource(R.string.report_privacy_notice_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     privacyPrefs.edit().putBoolean("seen_first_report_privacy_notice", true).apply()
                     showPrivacyNotice = false
                 }) {
-                    Text("Got it, continue")
+                    Text(stringResource(R.string.report_privacy_notice_confirm))
                 }
             }
         )

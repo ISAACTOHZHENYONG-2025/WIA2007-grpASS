@@ -27,11 +27,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import my.edu.um.rainready.R
 import my.edu.um.rainready.data.ReportItem
 import my.edu.um.rainready.data.ReportLimitRules
 import my.edu.um.rainready.data.ReportRepository
+import my.edu.um.rainready.model.LocalizedReportError
 
 /**
  * FR3.2 & FR3.3 Report Detail Card:
@@ -47,6 +51,7 @@ fun ReportDetailConfirmationCard(
     onUpdated: () -> Unit = {},
     onDeleted: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmCount by remember(report.reportId) { mutableIntStateOf(report.confirmCount) }
     var flagCount by remember(report.reportId) { mutableIntStateOf(report.flagCount) }
@@ -71,17 +76,17 @@ fun ReportDetailConfirmationCard(
     // "Report a problem" reason picker dialog (FR3.3)
     if (showFlagDialog) {
         val reasons = listOf(
-            "face visible" to "Unblurred face visible",
-            "wrong place" to "Wrong campus location",
-            "spam" to "Spam or not a hazard"
+            "face visible" to stringResource(R.string.flag_reason_face_visible),
+            "wrong place" to stringResource(R.string.flag_reason_wrong_place),
+            "spam" to stringResource(R.string.flag_reason_spam)
         )
         AlertDialog(
             onDismissRequest = { showFlagDialog = false },
-            title = { Text("Report a Problem") },
+            title = { Text(stringResource(R.string.flag_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "3 flags from different students will hide the photo until staff review.",
+                        text = stringResource(R.string.flag_dialog_help),
                         style = MaterialTheme.typography.bodySmall
                     )
                     reasons.forEach { (key, label) ->
@@ -104,21 +109,27 @@ fun ReportDetailConfirmationCard(
                             flagCount = outcome.newFlagCount
                             alreadyFlagged = true
                             feedbackMessage = if (outcome.photoHidden) {
-                                "Photo flagged ($flagCount/3) and hidden until staff review."
+                                context.getString(R.string.flag_recorded_hidden, flagCount)
                             } else {
-                                "Problem reported ($flagCount/3 flags)."
+                                context.getString(R.string.flag_recorded_count, flagCount)
                             }
                             onUpdated()
                         }.onFailure { err ->
-                            feedbackMessage = err.message ?: "Could not flag report."
+                            feedbackMessage = LocalizedReportError.resolve(
+                                context,
+                                err.message,
+                                R.string.flag_failed,
+                            )
                         }
                     }
                 }) {
-                    Text("Submit Flag")
+                    Text(stringResource(R.string.flag_submit_button))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showFlagDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showFlagDialog = false }) {
+                    Text(stringResource(R.string.report_dialog_cancel))
+                }
             }
         )
     }
@@ -127,9 +138,9 @@ fun ReportDetailConfirmationCard(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Your Report?") },
+            title = { Text(stringResource(R.string.delete_report_dialog_title)) },
             text = {
-                Text("This permanently removes your report, photos, and confirmations, and frees up 1 slot in your daily 5-report limit.")
+                Text(stringResource(R.string.delete_report_dialog_body))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -139,18 +150,27 @@ fun ReportDetailConfirmationCard(
                         val res = repository.deleteOwnReport(report.reportId)
                         isDeleting = false
                         res.onSuccess {
-                            feedbackMessage = "Report deleted. Your daily slot has been freed."
+                            feedbackMessage = context.getString(R.string.delete_report_success)
                             onDeleted()
                         }.onFailure { err ->
-                            feedbackMessage = err.message ?: "Could not delete report."
+                            feedbackMessage = LocalizedReportError.resolve(
+                                context,
+                                err.message,
+                                R.string.delete_report_failed,
+                            )
                         }
                     }
                 }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.delete_report_confirm),
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.report_dialog_cancel))
+                }
             }
         )
     }
@@ -165,22 +185,34 @@ fun ReportDetailConfirmationCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val categoryText = when (report.category.trim().lowercase()) {
+                "flood" -> stringResource(R.string.category_flood)
+                "fallen_tree", "fallen tree" -> stringResource(R.string.category_fallen_tree)
+                "blocked_drain", "blocked drain" -> stringResource(R.string.category_blocked_drain)
+                else -> report.category.replaceFirstChar { it.uppercase() }
+            }
+            val statusLabel = when (status.trim().lowercase()) {
+                "confirmed" -> stringResource(R.string.confirm_status_confirmed)
+                "fixed" -> stringResource(R.string.confirm_status_fixed)
+                "unconfirmed" -> stringResource(R.string.confirm_status_unconfirmed)
+                else -> status
+            }
             Text(
-                text = "${report.zoneId} • ${report.category.replaceFirstChar { it.uppercase() }}",
+                text = "${report.zoneId} • $categoryText",
                 style = MaterialTheme.typography.titleMedium
             )
             if (report.note.isNotBlank()) {
                 Text(text = report.note, style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                text = "Status: $status ($confirmCount / 3 confirmations)",
+                text = stringResource(R.string.confirm_status, statusLabel, confirmCount),
                 style = MaterialTheme.typography.labelLarge
             )
 
             // Hide photos once flagCount >= 3 (FR3.3)
             if (ReportLimitRules.shouldHidePhotos(flagCount)) {
                 Text(
-                    text = "Photos hidden pending staff review ($flagCount flags).",
+                    text = stringResource(R.string.flag_photos_hidden_notice, flagCount),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -207,13 +239,17 @@ fun ReportDetailConfirmationCard(
                                 status = outcome.newStatus
                                 alreadyConfirmed = true
                                 feedbackMessage = if (outcome.confirmedByStaff) {
-                                    "Confirmed by staff."
+                                    context.getString(R.string.confirm_by_staff)
                                 } else {
-                                    "Thanks! Confirmation recorded ($confirmCount/3)."
+                                    context.getString(R.string.confirm_recorded, confirmCount)
                                 }
                                 onUpdated()
                             }.onFailure { err ->
-                                feedbackMessage = err.message ?: "Could not confirm report."
+                                feedbackMessage = LocalizedReportError.resolve(
+                                    context,
+                                    err.message,
+                                    R.string.confirm_failed,
+                                )
                             }
                         }
                     },
@@ -223,7 +259,12 @@ fun ReportDetailConfirmationCard(
                     if (isConfirming) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp))
                     } else {
-                        Text(if (alreadyConfirmed) "Confirmed" else "Still flooded")
+                        Text(
+                            stringResource(
+                                if (alreadyConfirmed) R.string.confirm_button_confirmed
+                                else R.string.confirm_button_still_flooded
+                            )
+                        )
                     }
                 }
 
@@ -231,7 +272,12 @@ fun ReportDetailConfirmationCard(
                     onClick = { showFlagDialog = true },
                     enabled = !alreadyFlagged
                 ) {
-                    Text(if (alreadyFlagged) "Flagged" else "Report a problem")
+                    Text(
+                        stringResource(
+                            if (alreadyFlagged) R.string.flag_button_flagged
+                            else R.string.flag_button
+                        )
+                    )
                 }
             }
 
@@ -242,7 +288,12 @@ fun ReportDetailConfirmationCard(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (isDeleting) "Deleting..." else "Delete My Report")
+                    Text(
+                        stringResource(
+                            if (isDeleting) R.string.delete_report_deleting
+                            else R.string.delete_report_button
+                        )
+                    )
                 }
             }
         }
