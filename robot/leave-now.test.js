@@ -220,3 +220,19 @@ test('LN-14 test topic: sends to the test topic, never reads or writes state', a
   assert.equal(f.store.Z5, undefined);
   assert.equal(r.status, 'alerted');
 });
+
+test('LN-17 load-test and demo-storm reports are ignored, real ones are not', () => {
+  assert.equal(LN.isIgnoredReportId('LOADTEST_r1_a'), true);
+  assert.equal(LN.isIgnoredReportId('DEMO_STORM_Z7_FLOOD'), true);
+  assert.equal(LN.isIgnoredReportId('DEMO_STORM_Z5_TREE'), true);
+  assert.equal(LN.isIgnoredReportId('abc123realReport'), false);
+  assert.equal(LN.isIgnoredReportId('demo_storm_lowercase'), false);
+  assert.equal(LN.isIgnoredReportId(undefined), false);
+  assert.deepEqual([...LN.IGNORED_REPORT_PREFIXES], ['LOADTEST_', 'DEMO_STORM_']);
+});
+
+test('LN-18 leave-now.js uses the shared skip rule (no hard-coded prefix)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'leave-now.js'), 'utf8');
+  assert.ok(src.includes('isIgnoredReportId(d.id)'));
+  assert.equal(src.includes("startsWith('LOADTEST_')"), false);
+});

@@ -14,7 +14,7 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { getMessaging } = require('firebase-admin/messaging');
 const { ZONES, myt } = require('./rain-logic');
 const { STALE_REPORT_MS } = require('./zone-rules');
-const { runLeaveNow } = require('./leave-now-logic');
+const { runLeaveNow, isIgnoredReportId } = require('./leave-now-logic');
 
 const log = (m) => console.log(m);
 const toMs = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : null);
@@ -32,7 +32,7 @@ async function readZones(db, nowMs) {
   const since = Timestamp.fromMillis(nowMs - STALE_REPORT_MS);
   const reportSnap = await db.collection('reports').where('createdAt', '>', since).get();
   reportSnap.forEach((d) => {
-    if (d.id.startsWith('LOADTEST_')) return; // NFR1 load-test reports never trigger leave-now
+    if (isIgnoredReportId(d.id)) return; // load-test and demo-storm reports never trigger leave-now
     const zoneId = d.get('zoneId');
     if (!zones[zoneId]) return;
     zones[zoneId].reports.push({

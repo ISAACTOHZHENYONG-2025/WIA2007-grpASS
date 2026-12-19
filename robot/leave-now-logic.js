@@ -130,4 +130,13 @@ async function runLeaveNow(deps) {
   return result;
 }
 
-module.exports = { redEventId, buildLeaveNowMessage, runLeaveNow };
+// Reports with these ID prefixes are test or demo data and never trigger a leave-now push:
+// LOADTEST_ = NFR1 load test (tools/nfr1-load-test), DEMO_STORM_ = seeded demo storm
+// (tools/demo-reset --seed-storm). Users could pick such an ID themselves; accepted for now.
+const IGNORED_REPORT_PREFIXES = Object.freeze(['LOADTEST_', 'DEMO_STORM_']);
+
+function isIgnoredReportId(reportId) {
+  return typeof reportId === 'string' && IGNORED_REPORT_PREFIXES.some((p) => reportId.startsWith(p));
+}
+
+module.exports = { redEventId, buildLeaveNowMessage, runLeaveNow, IGNORED_REPORT_PREFIXES, isIgnoredReportId };
