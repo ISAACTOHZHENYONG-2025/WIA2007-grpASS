@@ -752,4 +752,26 @@ describe("RainReady firestore.rules", () => {
     const secondPhotos = await getDocs(collection(staffDb, "reports", oldId, "photos"));
     assert.equal(secondPhotos.size, 0);
   });
+
+it("denies signed-in user read and write on /zoneRedAlerts/{zoneId}", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "zoneRedAlerts", "Z6"), {
+        lastAlertSentAt: serverTimestamp(),
+      });
+    });
+
+    const studentDb = testEnv
+      .authenticatedContext("uid_student", {
+        email: "23110482@siswa.um.edu.my",
+        email_verified: true,
+      })
+      .firestore();
+
+    await assertFails(getDoc(doc(studentDb, "zoneRedAlerts", "Z6")));
+    await assertFails(
+      setDoc(doc(studentDb, "zoneRedAlerts", "Z6"), {
+        lastAlertSentAt: serverTimestamp(),
+      })
+    );
+  });
 });

@@ -298,5 +298,9 @@ service cloud.firestore {
       allow read: if isValidZoneId(zoneId);
       allow write: if false;
     }
+
+    match /zoneRedAlerts/{zoneId} {
+      allow read, write: if false;
+    }
   }
 }

@@ -1,6 +1,9 @@
 package my.edu.um.rainready.ui
 
 import android.Manifest
+import android.content.Context
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
@@ -72,6 +75,12 @@ fun ReportScreen(
     onBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val privacyPrefs = remember {
+        context.getSharedPreferences("rainready_report_prefs", Context.MODE_PRIVATE)
+    }
+    var showPrivacyNotice by remember {
+        mutableStateOf(!privacyPrefs.getBoolean("seen_first_report_privacy_notice", false))
+    }
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
 
@@ -140,7 +149,7 @@ fun ReportScreen(
 
                     val blurredBitmap = photoBlurProcessor.blurFaces(rawBitmap).getOrThrow()
                     val (base64, width, height) = withContext(Dispatchers.Default) {
-                        repository.encodeCompressedJpegBase64(blurredBitmap)
+                        repository.encodeCompressedJpegBase64(blurredBitmap).getOrThrow()
                     }
                     preparedPhotos.add(
                         PreparedReportPhoto(
@@ -196,6 +205,22 @@ fun ReportScreen(
         object : DragAndDropTarget {
             override fun onDrop(event: DragAndDropEvent): Boolean = receiveDrop(event)
         }
+    }
+
+    if (showPrivacyNotice) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.report_privacy_notice_title)) },
+            text = { Text(stringResource(R.string.report_privacy_notice_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    privacyPrefs.edit().putBoolean("seen_first_report_privacy_notice", true).apply()
+                    showPrivacyNotice = false
+                }) {
+                    Text(stringResource(R.string.report_privacy_notice_confirm))
+                }
+            }
+        )
     }
 
     Column(
