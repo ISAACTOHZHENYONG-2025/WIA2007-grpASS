@@ -103,7 +103,12 @@
     <string name="category_blocked_drain">Blocked drain</string>
     <string name="route_show_on_map">Show on map</string>
     <string name="route_check_another">Check another</string>
+    <string name="route_swap">Swap</string>
+    <string name="route_recent_trips">Recent trips</string>
+    <!-- %1$s = start building, %2$s = destination building -->
+    <string name="route_recent_trip">%1$s → %2$s</string>
     <string name="route_disclaimer">The route check uses student reports and UM staff notices. Always follow official instructions on the day.</string>
+    <string name="route_go_offroute_red">The red area is flooded, but your usual path does not go through it.</string>
     <string name="map_route_to">Route to %s</string>
     <string name="map_route_clear">Clear route</string>
     <!-- %1$s = what was reported, %2$d = people, %3$s = zone name -->
@@ -217,4 +222,90 @@
     <string name="demo_storm_section_title">Demo controls (Debug)</string>
     <string name="demo_storm_switch_label">Simulate storm (Demo)</string>
     <string name="demo_storm_switch_help">Plays a clearly labelled scripted storm scenario on Home, Map, and Route Check without modifying live Firestore data.</string>
+
+    <!-- Staff Admin (FR1.3, FR2.2, FR3.2, FR3.3, FR4.2) -->
+    <string name="staff_admin_title">Staff Admin</string>
+    <string name="staff_admin_checking_access">Checking staff access…</string>
+    <string name="staff_admin_access_denied">Access denied. This screen is only available to verified UM staff on the admin list.</string>
+    <string name="staff_admin_tab_zones">Zones</string>
+    <string name="staff_admin_tab_reports">Reports</string>
+    <string name="staff_admin_tab_cleanup">Clean</string>
+
+    <string name="staff_admin_notices_heading">Post official notice (FR4.2)</string>
+    <string name="staff_admin_notice_en_label">English message (required)</string>
+    <string name="staff_admin_notice_ms_label">Malay message (optional)</string>
+    <string name="staff_admin_notice_ms_help">If left blank, English is shown.</string>
+    <string name="staff_admin_notice_post_button">Post notice</string>
+    <string name="staff_admin_notice_posted">Official notice posted.</string>
+    <string name="staff_admin_notice_post_failed">Failed to post notice.</string>
+    <string name="staff_admin_notices_recent">Recent notices (%d)</string>
+    <string name="staff_admin_notice_bm_prefix">BM: %s</string>
+    <string name="staff_admin_notice_delete_title">Delete notice?</string>
+    <string name="staff_admin_notice_delete_body">This notice will be removed from the Notices tab for all users.</string>
+    <string name="staff_admin_notice_deleted">Notice deleted.</string>
+    <string name="staff_admin_notice_delete_failed">Failed to delete notice.</string>
+
+    <string name="staff_admin_zones_heading">Staff zone override (FR2.2)</string>
+    <string name="staff_admin_zones_description">Overrides the live map and route-check colour immediately (max 12 hours).</string>
+    <string name="staff_admin_active_overrides_heading">Active overrides (%d)</string>
+    <string name="staff_admin_active_overrides_empty">No active overrides.</string>
+    <string name="staff_admin_override_until">Until %s</string>
+    <string name="staff_admin_override_active_until">Active until %s</string>
+    <string name="staff_admin_override_active">Override active</string>
+    <string name="staff_admin_override_none">No active staff override.</string>
+    <string name="staff_admin_select_zone">Select %s</string>
+    <string name="staff_admin_zones_label">Zone</string>
+    <string name="staff_admin_status_label">Status</string>
+    <string name="staff_admin_duration_label">Duration</string>
+    <string name="staff_admin_duration_hours">%dh</string>
+    <string name="staff_admin_override_set_button">Set override</string>
+    <string name="staff_admin_override_set_success">%1$s set to %2$s for %3$dh.</string>
+    <string name="staff_admin_override_set_failed">Override failed.</string>
+    <string name="staff_admin_override_clear_button">Clear override</string>
+    <string name="staff_admin_override_clear_success">%s override cleared.</string>
+    <string name="staff_admin_override_clear_failed">Clear failed.</string>
+
+    <string name="staff_admin_reports_heading">Reports &amp; flagged photos (FR3.2, FR3.3)</string>
+    <string name="staff_admin_filter_all">All (%d)</string>
+    <string name="staff_admin_filter_flagged">Flagged (%d)</string>
+    <string name="staff_admin_reports_empty">No reports to review.</string>
+    <string name="staff_admin_status_confirmed">Confirmed</string>
+    <string name="staff_admin_status_fixed">Fixed</string>
+    <string name="staff_admin_status_unconfirmed">Unconfirmed</string>
+    <string name="staff_admin_flags_hidden_suffix">(HIDDEN)</string>
+    <string name="staff_admin_report_stats">Confirmations: %1$d · Photos: %2$d · Flags: %3$d%4$s</string>
+    <string name="staff_admin_confirm_button">Confirm</string>
+    <string name="staff_admin_confirm_success">Confirmed %s.</string>
+    <string name="staff_admin_confirm_failed">Confirm failed.</string>
+    <string name="staff_admin_mark_fixed_button">Mark fixed</string>
+    <string name="staff_admin_mark_fixed_success">Marked %s fixed.</string>
+    <string name="staff_admin_mark_fixed_failed">Mark fixed failed.</string>
+    <string name="staff_admin_clear_flags_button">Clear flags</string>
+    <string name="staff_admin_clear_flags_success">Cleared flags on %s.</string>
+    <string name="staff_admin_clear_flags_failed">Clear flags failed.</string>
+    <string name="staff_admin_view_photos_button">View photos</string>
+    <string name="staff_admin_load_photos_failed">Could not load photos.</string>
+    <string name="staff_admin_delete_report_button">Delete report</string>
+    <string name="staff_admin_delete_report_title">Delete report?</string>
+    <string name="staff_admin_delete_report_body">Report %s and all of its photos and confirmations will be permanently deleted.</string>
+    <string name="staff_admin_delete_report_success">Deleted report %s.</string>
+    <string name="staff_admin_delete_report_failed">Delete failed.</string>
+    <string name="staff_admin_no_photos">No photos stored.</string>
+    <string name="staff_admin_photo_desc">Report photo %1$s for %2$s</string>
+    <string name="staff_admin_photo_open_fullscreen">Open full-screen photo</string>
+    <string name="staff_admin_photo_lightbox_title">Photo %1$s · %2$s</string>
+    <string name="staff_admin_delete_photo_title">Delete photo?</string>
+    <string name="staff_admin_delete_photo_body">Photo %1$s on report %2$s will be permanently deleted.</string>
+    <string name="staff_admin_delete_photo_confirm">Delete photo</string>
+    <string name="staff_admin_delete_photo_button">Delete photo %s</string>
+    <string name="staff_admin_delete_photo_success">Deleted photo %s.</string>
+    <string name="staff_admin_delete_photo_failed">Delete photo failed.</string>
+
+    <string name="staff_admin_cleanup_heading">14-day photo cleanup (FR3.3)</string>
+    <string name="staff_admin_cleanup_description">Removes photos from reports fixed over 14 days ago (or created over 14 days ago if never fixed) and keeps an anonymous summary in stats.</string>
+    <string name="staff_admin_cleanup_dialog_title">Run 14-day photo cleanup?</string>
+    <string name="staff_admin_cleanup_dialog_body">All photos older than 14 days will be permanently deleted and summarised in stats.</string>
+    <string name="staff_admin_cleanup_button">Clean now</string>
+    <string name="staff_admin_cleanup_success">Cleanup complete: deleted %1$d photo(s) from %2$d old report(s).</string>
+    <string name="staff_admin_cleanup_failed">Cleanup failed.</string>
 </resources>

@@ -1,5 +1,7 @@
 package my.edu.um.rainready.ui
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,10 +53,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.flow.map
@@ -75,6 +82,46 @@ import my.edu.um.rainready.ui.theme.ZoneCautionContainer
 import my.edu.um.rainready.ui.theme.ZoneClearContainer
 import my.edu.um.rainready.ui.theme.ZoneFloodedContainer
 
+private const val ROUTE_PREFS_NAME = "rainready_settings"
+private const val KEY_RECENT_ROUTE_CHECKS = "recent_route_checks"
+private const val MAX_RECENT_ROUTE_CHECKS = 3
+
+private data class RecentTrip(val startId: String, val destinationId: String)
+
+private fun loadRecentTrips(prefs: SharedPreferences): List<RecentTrip> {
+    val raw = prefs.getString(KEY_RECENT_ROUTE_CHECKS, null).orEmpty()
+    if (raw.isBlank()) return emptyList()
+    return raw.lineSequence()
+        .mapNotNull { line ->
+            val parts = line.split('|')
+            if (parts.size == 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) {
+                RecentTrip(parts[0], parts[1])
+            } else {
+                null
+            }
+        }
+        .distinct()
+        .take(MAX_RECENT_ROUTE_CHECKS)
+        .toList()
+}
+
+private fun saveRecentTrip(
+    prefs: SharedPreferences,
+    startId: String,
+    destinationId: String,
+): List<RecentTrip> {
+    val updated = (listOf(RecentTrip(startId, destinationId)) + loadRecentTrips(prefs))
+        .distinct()
+        .take(MAX_RECENT_ROUTE_CHECKS)
+    prefs.edit()
+        .putString(
+            KEY_RECENT_ROUTE_CHECKS,
+            updated.joinToString("\n") { "${it.startId}|${it.destinationId}" },
+        )
+        .apply()
+    return updated
+}
+
 /**
  * "Can I get to class?" (FR2.3), from Figma "02 Route check · pick a building" and
  * "03a to 03d Route check". The start is the phone's location, read once and snapped to the nearest
@@ -96,6 +143,10 @@ fun RouteCheckScreen(
 ) {
     val campus = checker.campus
     val context = LocalContext.current
+    val preferences = remember {
+        context.getSharedPreferences(ROUTE_PREFS_NAME, Context.MODE_PRIVATE)
+    }
+    var recentTrips by remember { mutableStateOf(loadRecentTrips(preferences)) }
     var startId by rememberSaveable { mutableStateOf<String?>(null) }
     var startFromLocation by rememberSaveable { mutableStateOf(false) }
     var locating by rememberSaveable { mutableStateOf(askForLocation) }
@@ -127,6 +178,11 @@ fun RouteCheckScreen(
 
     val destination = destinationId
     val start = startId
+    LaunchedEffect(start, destination) {
+        if (start != null && destination != null) {
+            recentTrips = saveRecentTrip(preferences, start, destination)
+        }
+    }
     if (destination != null && start != null) {
         VerdictView(
             checker = checker,
@@ -134,6 +190,11 @@ fun RouteCheckScreen(
             startId = start,
             destinationId = destination,
             onBack = { destinationId = null },
+            onSwap = {
+                startId = destination
+                destinationId = start
+                startFromLocation = false
+            },
             onShowOnMap = onShowOnMap,
             modifier = modifier,
         )
@@ -145,6 +206,7 @@ fun RouteCheckScreen(
             startFromLocation = startFromLocation,
             locating = locating,
             choosingStart = choosingStart || (start == null && !locating),
+            recentTrips = recentTrips,
             onBack = onBack,
             onChangeStart = { choosingStart = true },
             onPickStart = { id ->
@@ -153,6 +215,12 @@ fun RouteCheckScreen(
                 choosingStart = false
             },
             onPickDestination = { destinationId = it },
+            onPickRecentTrip = { trip ->
+                startId = trip.startId
+                destinationId = trip.destinationId
+                startFromLocation = false
+                choosingStart = false
+            },
             modifier = modifier,
         )
     }
@@ -164,17 +232,33 @@ private fun Building.displayName(): String =
     if (stringResource(R.string.language_code) == "ms") nameMs else name
 
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit) {
+private fun TopBar(
+    title: String,
+    onBack: () -> Unit,
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
     Row(
-        Modifier.padding(start = 4.dp, end = 16.dp, top = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(start = 4.dp, end = if (trailingAction != null) 8.dp else 16.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // IconButton gives a 48 dp tap area around the 24 dp icon.
         IconButton(onClick = onBack) {
             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        trailingAction?.invoke()
     }
 }
 
@@ -186,10 +270,12 @@ private fun PickerView(
     startFromLocation: Boolean,
     locating: Boolean,
     choosingStart: Boolean,
+    recentTrips: List<RecentTrip>,
     onBack: () -> Unit,
     onChangeStart: () -> Unit,
     onPickStart: (String) -> Unit,
     onPickDestination: (String) -> Unit,
+    onPickRecentTrip: (RecentTrip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val campus = checker.campus
@@ -205,7 +291,7 @@ private fun PickerView(
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 TextField(
@@ -244,6 +330,7 @@ private fun PickerView(
                         startFromLocation -> stringResource(R.string.route_from_location, start.displayName())
                         else -> stringResource(R.string.route_from_building, start.displayName())
                     },
+                    locating = locating,
                     showChange = start != null && !choosingStart,
                     onChange = onChangeStart,
                 )
@@ -265,6 +352,28 @@ private fun PickerView(
                     )
                 }
             } else if (start != null) {
+                val validRecent = if (query.isBlank()) {
+                    recentTrips.mapNotNull { trip ->
+                        val from = campus.building(trip.startId)
+                        val to = campus.building(trip.destinationId)
+                        if (from != null && to != null && campus.destinationsFrom(from.id).any { it.id == to.id }) {
+                            Triple(trip, from, to)
+                        } else {
+                            null
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
+                if (validRecent.isNotEmpty()) {
+                    item { SectionLabel(stringResource(R.string.route_recent_trips)) }
+                    items(validRecent, key = { "recent-${it.first.startId}-${it.first.destinationId}" }) { (trip, from, to) ->
+                        RecentTripRow(
+                            label = stringResource(R.string.route_recent_trip, from.displayName(), to.displayName()),
+                            onClick = { onPickRecentTrip(trip) },
+                        )
+                    }
+                }
                 val destinations = campus.destinationsFrom(start.id)
                 val shown = destinations.filter(::matches)
                 item { SectionLabel(stringResource(R.string.route_buildings)) }
@@ -289,7 +398,7 @@ private fun PickerView(
 }
 
 @Composable
-private fun StartRow(text: String, showChange: Boolean, onChange: () -> Unit) {
+private fun StartRow(text: String, locating: Boolean, showChange: Boolean, onChange: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -298,19 +407,31 @@ private fun StartRow(text: String, showChange: Boolean, onChange: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(
-            painterResource(R.drawable.ic_my_location),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
+        if (locating) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+            )
+        } else {
+            Icon(
+                painterResource(R.drawable.ic_my_location),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        if (showChange) TextButton(onClick = onChange) { Text(stringResource(R.string.route_change_start)) }
+        if (showChange) {
+            TextButton(
+                onClick = onChange,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.route_change_start)) }
+        }
     }
 }
 
@@ -345,7 +466,7 @@ private fun BuildingRow(title: String, subtitle: String, status: ZoneStatus?, on
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .heightIn(min = 56.dp)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -356,6 +477,38 @@ private fun BuildingRow(title: String, subtitle: String, status: ZoneStatus?, on
             }
         }
         if (status != null) ZoneBadge(status)
+    }
+}
+
+/** Compact recent-trip shortcut row (at least 48 dp tall). */
+@Composable
+private fun RecentTripRow(label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -373,12 +526,16 @@ private fun VerdictView(
     startId: String,
     destinationId: String,
     onBack: () -> Unit,
+    onSwap: () -> Unit,
     onShowOnMap: (MapRoute) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val campus = checker.campus
     val isMalay = stringResource(R.string.language_code) == "ms"
     val destinationName = campus.building(destinationId)?.displayName() ?: destinationId
+    val canSwap = remember(startId, destinationId) {
+        campus.destinationsFrom(destinationId).any { it.id == startId }
+    }
     val state by remember(startId, destinationId) {
         checker.check(startId, destinationId).map { v -> v?.let { VerdictState.Ready(it) } ?: VerdictState.NoPath }
     }.collectAsState(initial = VerdictState.Loading)
@@ -389,32 +546,80 @@ private fun VerdictView(
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        TopBar(destinationName, onBack)
+        TopBar(
+            title = destinationName,
+            onBack = onBack,
+            trailingAction = if (canSwap) {
+                {
+                    TextButton(
+                        onClick = onSwap,
+                        modifier = Modifier
+                            .widthIn(min = 48.dp)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.route_swap))
+                    }
+                }
+            } else {
+                null
+            },
+        )
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (val s = state) {
-                VerdictState.Loading -> Unit
+                VerdictState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
                 VerdictState.NoPath -> Note(stringResource(R.string.route_no_path))
                 is VerdictState.Ready -> {
                     val v = s.verdict
                     val route = MapRoute(routeTitle, v.recommendedPath?.line, v.otherPaths.map { it.line })
-                    RouteMapCard(mapState, route)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        RouteMapCard(mapState, route)
+                        if (v.verdict == Verdict.GO && mapState?.zoneStatus?.values?.any { it == ZoneStatus.FLOODED } == true) {
+                            Text(
+                                stringResource(R.string.route_go_offroute_red),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     VerdictCard(
                         v,
                         destinationName,
                         zoneName = { LocalizedZoneText.zoneLabel(it, campus.zoneLabel[it] ?: it, isMalay) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Button(
                             onClick = { onShowOnMap(route) },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) { Text(stringResource(R.string.route_show_on_map)) }
+                        ) {
+                            Text(
+                                stringResource(R.string.route_show_on_map),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         OutlinedButton(
                             onClick = onBack,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) { Text(stringResource(R.string.route_check_another)) }
+                        ) {
+                            Text(
+                                stringResource(R.string.route_check_another),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                     Text(
                         stringResource(R.string.route_disclaimer),
@@ -456,7 +661,7 @@ private fun RouteMapCard(mapState: MapState?, route: MapRoute) {
                 stringResource(R.string.map_credit),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF4A4F55),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
     }
@@ -520,11 +725,16 @@ private fun VerdictCard(v: RouteVerdict, destinationName: String, zoneName: (Str
         }
         Text(body, style = MaterialTheme.typography.bodyLarge, color = onContainer)
         if (v.leaveEarly) {
-            Text(stringResource(R.string.verdict_leave_early), style = MaterialTheme.typography.bodyLarge, color = onContainer)
+            Text(
+                stringResource(R.string.verdict_leave_early),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = onContainer,
+            )
         }
         val safer = v.recommendedPath
         if (v.verdict == Verdict.USE_SAFER_ROUTE && safer != null) {
-            Surface(color = Color.White, shape = RoundedCornerShape(8.dp)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = RoundedCornerShape(8.dp)) {
                 Text(
                     stringResource(R.string.verdict_safer_minutes, v.extraMinutes, safer.walkingMinutes),
                     style = MaterialTheme.typography.labelLarge,

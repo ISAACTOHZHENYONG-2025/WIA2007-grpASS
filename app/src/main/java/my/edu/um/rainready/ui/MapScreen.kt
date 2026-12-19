@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -118,15 +119,18 @@ fun MapScreen(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 16.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showLegend) MapLegend()
-            Surface(color = Color.White.copy(alpha = 0.85f), shape = RoundedCornerShape(4.dp)) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                shape = RoundedCornerShape(4.dp),
+            ) {
                 Text(
                     stringResource(R.string.map_credit),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF4A4F55),
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
         }
@@ -156,9 +160,18 @@ data class MapRoute(
 @Composable
 private fun RouteChip(title: String, onClear: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.weight(1f, fill = false))
-            TextButton(onClick = onClear) { Text(stringResource(R.string.map_route_clear)) }
+            TextButton(
+                onClick = onClear,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.map_route_clear))
+            }
         }
     }
 }
@@ -169,9 +182,14 @@ private fun RouteChip(title: String, onClear: () -> Unit) {
  */
 @Composable
 private fun IndicativeNote() {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 2.dp,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -231,10 +249,10 @@ private fun MapHeader(state: MapState?, showLegend: Boolean, onToggleLegend: () 
         shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .heightIn(min = 56.dp),
     ) {
         Row(
-            Modifier.padding(start = 20.dp, end = 4.dp),
+            Modifier.padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -271,7 +289,10 @@ private fun InfoBanner(title: String, body: String) {
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
     ) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -289,7 +310,7 @@ private fun MapLegend() {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         shape = RoundedCornerShape(12.dp),
-        shadowElevation = 1.dp,
+        shadowElevation = 2.dp,
     ) {
         Column(
             Modifier.padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
@@ -307,6 +328,7 @@ private fun MapLegend() {
 @Composable
 private fun LegendRow(word: String, symbol: @Composable () -> Unit) {
     Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -3,6 +3,7 @@ package my.edu.um.rainready.ui.components
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +17,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -92,22 +95,42 @@ fun ZoneBadge(status: ZoneStatus, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ZoneSymbol(status, size = 16.dp)
-        Text(stringResource(style.word), style = MaterialTheme.typography.labelLarge, color = style.onContainer)
+        Text(
+            stringResource(style.word),
+            style = MaterialTheme.typography.labelLarge,
+            color = style.onContainer,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
 /**
  * One zone on the Home screen: name, why, and the status badge. [indicative] adds the FR5.4 tag that
  * says the status is an indicative score from the rain forecast, not a confirmed report.
+ * When [onClick] is provided, the card acts as a button (e.g. opening the Map tab).
  */
 @Composable
-fun ZoneCard(name: String, detail: String, status: ZoneStatus, modifier: Modifier = Modifier, indicative: Boolean = false) {
+fun ZoneCard(
+    name: String,
+    detail: String,
+    status: ZoneStatus,
+    modifier: Modifier = Modifier,
+    indicative: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val cardShape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp))
-            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, cardShape)
+            .then(
+                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -129,9 +152,9 @@ private fun IndicativeTag() {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
-            .padding(top = 4.dp)
+            .padding(top = 6.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 

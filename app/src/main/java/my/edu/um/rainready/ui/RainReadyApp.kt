@@ -238,6 +238,13 @@ fun RainReadyApp(
                                 restoreState = true
                             }
                         },
+                        onOpenMap = {
+                            nav.navigate(Tab.MAP.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                     )
                 }
                 if (showLegend) {
