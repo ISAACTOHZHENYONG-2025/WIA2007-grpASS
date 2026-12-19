@@ -29,7 +29,7 @@ GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json \
 
 - **No accidental live wipes:** When `FIRESTORE_EMULATOR_HOST` is not set, the script refuses to write unless `--confirm-live` is passed explicitly.
 - **Account allowlist:** `--reset-test-accounts` only deletes the 4 disposable demo accounts (`demo-student@siswa.um.edu.my`, `demo-student2@siswa.um.edu.my`, `demo-student3@siswa.um.edu.my`, `demo-staff@um.edu.my`) and never touches real student or team accounts.
-- **Phone-side reset:** After running this script, tap **Settings → Rain warning backup (Debug) → Clear local dedupe** on each recording phone.
+- **Phone-side reset:** After running this script, tap **Settings → Rain warning backup (Debug) → Clear local dedupe** on each recording phone. Each `--seed-storm` run also generates a fresh `DEMO_STORM_NOTICE_<unixSeconds>` ID so the FR4.2 staff-notice pop-up re-appears cleanly on retakes.
 
 ## Unit Tests
 

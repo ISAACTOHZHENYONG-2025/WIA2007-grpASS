@@ -115,10 +115,14 @@ test('DR-06 buildSeededStormRows creates labelled DEMO_STORM_ reports and notice
   assert.equal(byZone.Z6.confirmCount, 1);
 
   assert.equal(notices.length, 1);
+  assert.equal(notices[0].id, `${DEMO_STORM_PREFIX}NOTICE_${Math.floor(now / 1000)}`);
   assert.equal(notices[0].data.noticeId, notices[0].id);
   assert.equal('createdBy' in notices[0].data, false);
   assert.ok(notices[0].data.textEn.includes('[SIMULATED DEMO DATA]'));
   assert.ok(notices[0].data.textMs.includes('[DATA DEMO SIMULASI]'));
+
+  const later = buildSeededStormRows(now + 5_000);
+  assert.notEqual(later.notices[0].id, notices[0].id, 'retake runs must generate a fresh noticeId');
 });
 
 test('DR-07 runDemoReset deletes report subcollections before parent reports and resets all 10 zones', async () => {

@@ -182,11 +182,12 @@ function buildSeededStormRows(nowMs) {
     },
   ];
 
+  const noticeId = `${DEMO_STORM_PREFIX}NOTICE_${Math.floor(nowMs / 1000)}`;
   const notices = [
     {
-      id: `${DEMO_STORM_PREFIX}NOTICE_01`,
+      id: noticeId,
       data: {
-        noticeId: `${DEMO_STORM_PREFIX}NOTICE_01`,
+        noticeId,
         textEn:
           '[SIMULATED DEMO DATA] Scripted storm scenario active. Avoid flooded low-lying paths near Engineering (Z7) and Science/APM (Z5).',
         textMs:
