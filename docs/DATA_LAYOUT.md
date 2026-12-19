@@ -156,7 +156,7 @@ How it is used on each robot run (every 15 min, see `docs/RAIN_WARNING.md`):
 | `lastLeaveNowSentAt` | time (Firestore Timestamp) | Server time of the last leave-now alert FCM accepted for this zone. Only set after a successful send | `2026-12-11 14:05` | FR4.3 |
 | `updatedAt` | time (Firestore Timestamp) | Server time of the robot's last change to this row | `2026-12-11 14:20` | FR4.3 |
 
-Limitations: a zone that goes red → not red → red again between two robot runs is not seen as a new red period. Reports whose ID starts with `LOADTEST_` (the NFR1 load test) are ignored by the leave-now step; the rules do not stop a user from choosing such an ID, which is acceptable for now.
+Limitations: a zone that goes red → not red → red again between two robot runs is not seen as a new red period. Reports whose ID starts with `LOADTEST_` (the NFR1 load test) or `DEMO_STORM_` (the seeded demo storm, `tools/demo-reset`) are ignored by the leave-now step; the rules do not stop a user from choosing such an ID, which is acceptable for now.
 
 ---
 
