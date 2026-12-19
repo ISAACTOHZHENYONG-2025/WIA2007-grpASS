@@ -8,13 +8,14 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -55,6 +59,7 @@ import my.edu.um.rainready.alerts.RainWarningDedupeStore
 import my.edu.um.rainready.alerts.RainWarningNotifier
 import my.edu.um.rainready.alerts.RainWarningScheduler
 import my.edu.um.rainready.alerts.ZoneTopicSync
+import my.edu.um.rainready.model.LocalizedZoneText
 import org.json.JSONObject
 import java.util.Locale
 
@@ -179,6 +184,12 @@ fun SettingsScreen(
         ZoneTopicSync.syncFromPreferences(context.applicationContext)
     }
 
+    fun clearFollowedZones() {
+        followedZones = emptySet()
+        preferences.edit().putStringSet(ZONES_KEY, emptySet()).apply()
+        ZoneTopicSync.syncFromPreferences(context.applicationContext)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     val activity = LocalActivity.current
     var hasNotificationPermission by remember {
@@ -214,17 +225,20 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
             text = if (isMalay) "Tetapan" else "Settings",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
         )
 
         Text(
             text = if (isMalay) "Akaun" else "Account",
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() }
         )
 
         val email = signedInEmail
@@ -261,18 +275,25 @@ fun SettingsScreen(
 
         Text(
             text = if (isMalay) "Bahasa" else "Language",
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() }
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { selectLanguage("en") },
-            verticalAlignment = Alignment.CenterVertically
+                .heightIn(min = 48.dp)
+                .selectable(
+                    selected = language == "en",
+                    role = Role.RadioButton,
+                    onClick = { selectLanguage("en") },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             RadioButton(
                 selected = language == "en",
-                onClick = { selectLanguage("en") }
+                onClick = null
             )
             Text("English")
         }
@@ -280,22 +301,44 @@ fun SettingsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { selectLanguage("ms") },
-            verticalAlignment = Alignment.CenterVertically
+                .heightIn(min = 48.dp)
+                .selectable(
+                    selected = language == "ms",
+                    role = Role.RadioButton,
+                    onClick = { selectLanguage("ms") },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             RadioButton(
                 selected = language == "ms",
-                onClick = { selectLanguage("ms") }
+                onClick = null
             )
             Text("Bahasa Melayu")
         }
 
         HorizontalDivider()
 
-        Text(
-            text = if (isMalay) "Zon yang diikuti" else "Followed zones",
-            style = MaterialTheme.typography.titleMedium
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (isMalay) "Zon yang diikuti" else "Followed zones",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            if (followedZones.isNotEmpty()) {
+                TextButton(
+                    onClick = { clearFollowedZones() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(if (isMalay) "Kosongkan" else "Clear all")
+                }
+            }
+        }
 
         Text(
             text = if (isMalay) {
@@ -318,15 +361,21 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { toggleZone(zone.id, !checked) },
-                    verticalAlignment = Alignment.CenterVertically
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = checked,
+                            role = Role.Checkbox,
+                            onValueChange = { toggleZone(zone.id, it) },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Checkbox(
                         checked = checked,
-                        onCheckedChange = { toggleZone(zone.id, it) }
+                        onCheckedChange = null
                     )
 
-                    Text("${zone.id}: ${zone.name}")
+                    Text("${zone.id}: ${LocalizedZoneText.zoneName(zone.id, zone.name, isMalay)}")
                 }
             }
         }
@@ -335,7 +384,8 @@ fun SettingsScreen(
 
         Text(
             text = if (isMalay) "Pemberitahuan" else "Notifications",
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() }
         )
 
         if (notificationsEnabled) {
