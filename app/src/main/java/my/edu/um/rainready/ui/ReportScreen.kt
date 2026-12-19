@@ -313,6 +313,7 @@ fun ReportScreen(
                 FilterChip(
                     selected = selectedCategory == category,
                     onClick = { selectedCategory = category },
+                    enabled = !isSubmitting,
                     label = { Text(categoryLabel) },
                 )
             }
@@ -321,6 +322,7 @@ fun ReportScreen(
         OutlinedTextField(
             value = note,
             onValueChange = { if (it.length <= 300) note = it },
+            enabled = !isSubmitting,
             label = { Text(stringResource(R.string.report_note_label)) },
             supportingText = { Text("${note.length} / 300") },
             modifier = Modifier.fillMaxWidth(),

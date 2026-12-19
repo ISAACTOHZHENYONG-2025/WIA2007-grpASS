@@ -304,7 +304,11 @@ fun ReportDetailConfirmationCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     if (isConfirming) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
                     } else {
                         Text(
                             stringResource(

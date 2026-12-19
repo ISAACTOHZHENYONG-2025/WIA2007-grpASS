@@ -218,14 +218,14 @@ fun SignInScreen(onBack: () -> Unit) {
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 UM_EMAIL_DOMAINS.forEach { domain ->
                     val selected = email.trim().endsWith(domain, ignoreCase = true)
                     FilterChip(
                         selected = selected,
                         onClick = { email = applyUmDomain(email, domain) },
-                        enabled = !busy,
+                        enabled = !busy && email.trim().substringBefore("@").isNotEmpty(),
                         label = { Text(domain) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
