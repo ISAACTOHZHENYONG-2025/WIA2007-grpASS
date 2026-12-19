@@ -157,8 +157,19 @@
     <string name="report_err_not_found">Laporan tidak dijumpai.</string>
     <string name="report_err_already_confirmed">Anda sudah mengesahkan laporan ini.</string>
     <string name="report_err_already_fixed">Laporan ini telah ditandakan sebagai selesai.</string>
+    <string name="report_err_stale_confirm">Laporan ini melebihi 6 jam dan tidak lagi boleh disahkan.</string>
     <string name="report_err_sign_in_flag">Log masuk dengan e-mel UM anda untuk membenderakan foto.</string>
+    <string name="report_err_um_email_flag">Hanya e-mel @siswa.um.edu.my atau @um.edu.my yang disahkan boleh membenderakan foto.</string>
     <string name="report_err_already_flagged">Anda sudah membenderakan laporan ini.</string>
+    <string name="report_err_sign_in_delete">Log masuk dengan e-mel UM anda untuk memadam laporan anda.</string>
+    <string name="report_err_um_email_delete">Hanya akaun UM yang disahkan boleh memadam laporan.</string>
+    <string name="report_err_outside_um_confirm">Anda mesti berada di dalam kampus Universiti Malaya untuk mengesahkan laporan.</string>
+    <string name="report_err_duplicate_within_50m">Laporan aktif sudah wujud dalam jarak 50 m. Ketik \"Masih banjir\" pada pin tersebut untuk mengesahkannya.</string>
+
+    <string name="report_privacy_notice_title">Sebelum Laporan Pertama Anda</string>
+    <string name="report_privacy_notice_body">Untuk melindungi privasi anda dan warga kampus lain:\n• Wajah dalam foto dikaburkan pada telefon anda sebelum muat naik (tiada foto tanpa kabur meninggalkan peranti anda).\n• Metadata foto (EXIF) dibuang dan lokasi GPS anda dibundarkan kepada ~20 m.\n• Identiti UM anda disembunyikan daripada pelajar lain dan foto dipadam secara automatik selepas 14 hari.</string>
+    <string name="report_privacy_notice_confirm">Faham, teruskan</string>
+    <string name="report_dialog_cancel">Batal</string>
 
     <string name="confirm_status">Status: %1$s (%2$d / 3 pengesahan)</string>
     <string name="confirm_status_unconfirmed">belum disahkan</string>
@@ -170,8 +181,25 @@
     <string name="confirm_button_confirmed">Disahkan</string>
     <string name="confirm_button_still_flooded">Masih banjir</string>
     <string name="flag_recorded">Foto dibenderakan untuk semakan kakitangan.</string>
+    <string name="flag_recorded_count">Masalah dilaporkan (%d/3 bendera).</string>
+    <string name="flag_recorded_hidden">Foto dibenderakan (%d/3) dan disembunyikan sehingga semakan kakitangan.</string>
     <string name="flag_failed">Tidak dapat membenderakan foto.</string>
     <string name="flag_button">Lapor masalah</string>
+    <string name="flag_button_flagged">Dibenderakan</string>
+    <string name="flag_dialog_title">Lapor Masalah</string>
+    <string name="flag_dialog_help">3 bendera daripada pelajar berbeza akan menyembunyikan foto sehingga semakan kakitangan.</string>
+    <string name="flag_reason_face_visible">Wajah tidak dikaburkan kelihatan</string>
+    <string name="flag_reason_wrong_place">Lokasi kampus salah</string>
+    <string name="flag_reason_spam">Spam atau bukan bahaya</string>
+    <string name="flag_submit_button">Hantar Bendera</string>
+    <string name="flag_photos_hidden_notice">Foto disembunyikan sementara menunggu semakan kakitangan (%d bendera).</string>
+    <string name="delete_report_dialog_title">Padam Laporan Anda?</string>
+    <string name="delete_report_dialog_body">Ini akan memadam laporan, foto, dan pengesahan anda secara kekal, serta membebaskan 1 slot dalam had 5 laporan harian anda.</string>
+    <string name="delete_report_confirm">Padam</string>
+    <string name="delete_report_button">Padam Laporan Saya</string>
+    <string name="delete_report_deleting">Memadam…</string>
+    <string name="delete_report_success">Laporan dipadam. Slot harian anda telah dibebaskan.</string>
+    <string name="delete_report_failed">Tidak dapat memadam laporan.</string>
 
     <!-- Staff-notice pop-up (FR4.2) -->
     <string name="notice_popup_ok">OK</string>
