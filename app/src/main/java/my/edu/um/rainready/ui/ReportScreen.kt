@@ -140,7 +140,7 @@ fun ReportScreen(
 
                     val blurredBitmap = photoBlurProcessor.blurFaces(rawBitmap).getOrThrow()
                     val (base64, width, height) = withContext(Dispatchers.Default) {
-                        repository.encodeCompressedJpegBase64(blurredBitmap)
+                        repository.encodeCompressedJpegBase64(blurredBitmap).getOrThrow()
                     }
                     preparedPhotos.add(
                         PreparedReportPhoto(
