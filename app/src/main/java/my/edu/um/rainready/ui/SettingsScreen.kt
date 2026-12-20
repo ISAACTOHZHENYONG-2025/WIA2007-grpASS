@@ -40,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -49,6 +51,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import my.edu.um.rainready.BuildConfig
 import my.edu.um.rainready.R
+import my.edu.um.rainready.ai.AiCheckSettings
+import my.edu.um.rainready.ai.AiCheckToggle
 import my.edu.um.rainready.data.DemoStormController
 import my.edu.um.rainready.UmAuth
 import my.edu.um.rainready.alerts.RainWarningDedupeStore
@@ -388,6 +392,16 @@ fun SettingsScreen(
                 }
             }
         }
+
+        HorizontalDivider()
+
+        Text(
+            text = stringResource(R.string.ai_check_section_heading),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() }
+        )
+
+        AiCheckToggle(settings = remember { AiCheckSettings(context) })
 
         if (BuildConfig.DEBUG) {
             var debugStatus by remember { mutableStateOf("") }

@@ -55,9 +55,16 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.edu.um.rainready.R
+import my.edu.um.rainready.ai.AiCategoryChecker
+import my.edu.um.rainready.ai.AiCheckSettings
+import my.edu.um.rainready.ai.AiCheckToggle
+import my.edu.um.rainready.ai.BlurredPhoto
+import my.edu.um.rainready.ai.PhotoCategorySuggester
 import my.edu.um.rainready.data.MlKitPhotoBlurProcessor
 import my.edu.um.rainready.data.PhotoBlurProcessor
 import my.edu.um.rainready.data.PreparedReportPhoto
@@ -71,10 +78,14 @@ import my.edu.um.rainready.model.LocalizedReportError
 fun ReportScreen(
     repository: ReportRepository = remember { ReportRepository() },
     photoBlurProcessor: PhotoBlurProcessor = MlKitPhotoBlurProcessor,
+    aiCategorySuggester: PhotoCategorySuggester? = null,
     onReportSubmitted: (String) -> Unit = {},
     onBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val aiSettings = remember { AiCheckSettings(context) }
+    val defaultSuggester = remember(aiSettings) { AiCategoryChecker(aiSettings) }
+    val resolvedSuggester = aiCategorySuggester ?: defaultSuggester
     val privacyPrefs = remember {
         context.getSharedPreferences("rainready_report_prefs", Context.MODE_PRIVATE)
     }
@@ -95,6 +106,51 @@ fun ReportScreen(
     var isSubmitting by remember { mutableStateOf(false) }
     var blurFailed by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    var isCheckingAi by remember { mutableStateOf(false) }
+    var aiSuggestedCategory by remember { mutableStateOf<ReportCategory?>(null) }
+    var aiUnavailable by remember { mutableStateOf(false) }
+    var userPickedCategoryManually by remember { mutableStateOf(false) }
+    var aiCheckJob by remember { mutableStateOf<Job?>(null) }
+
+    fun resetAiState() {
+        aiCheckJob?.cancel()
+        aiCheckJob = null
+        isCheckingAi = false
+        aiSuggestedCategory = null
+        aiUnavailable = false
+    }
+
+    fun runAiCategoryCheck(firstPhoto: PreparedReportPhoto) {
+        if (!aiSettings.enabled) return
+        aiCheckJob?.cancel()
+        isCheckingAi = true
+        aiSuggestedCategory = null
+        aiUnavailable = false
+        aiCheckJob = scope.launch {
+            try {
+                val suggestion = resolvedSuggester.suggest(
+                    BlurredPhoto.fromPreparedPhoto(firstPhoto)
+                )
+                if (!isActive) return@launch
+                if (suggestion != null) {
+                    val mapped = suggestion.toReportCategory()
+                    aiSuggestedCategory = mapped
+                    if (!userPickedCategoryManually) {
+                        selectedCategory = mapped
+                    }
+                } else {
+                    aiUnavailable = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } finally {
+                if (isActive) {
+                    isCheckingAi = false
+                }
+            }
+        }
+    }
 
     fun captureLocation() {
         if (isLocating || isSubmitting) return
@@ -138,6 +194,7 @@ fun ReportScreen(
         isProcessingPhoto = true
         blurFailed = false
         statusMessage = null
+        val hadPhotosBefore = preparedPhotos.isNotEmpty()
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 val remaining = 3 - preparedPhotos.size
@@ -163,6 +220,9 @@ fun ReportScreen(
                 }
                 if (uris.size > remaining) {
                     statusMessage = context.getString(R.string.report_max_photos)
+                }
+                if (!hadPhotosBefore && preparedPhotos.isNotEmpty() && aiSettings.enabled) {
+                    runAiCategoryCheck(preparedPhotos.first())
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -284,11 +344,51 @@ fun ReportScreen(
                 }
                 FilterChip(
                     selected = selectedCategory == category,
-                    onClick = { selectedCategory = category },
+                    onClick = {
+                        userPickedCategoryManually = true
+                        selectedCategory = category
+                    },
                     label = { Text(categoryLabel) },
                 )
             }
         }
+
+        when {
+            isCheckingAi -> Text(
+                text = stringResource(R.string.report_ai_checking),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            aiSuggestedCategory != null -> {
+                val suggestedLabel = when (aiSuggestedCategory) {
+                    ReportCategory.FLOOD -> stringResource(R.string.category_flood)
+                    ReportCategory.FALLEN_TREE -> stringResource(R.string.category_fallen_tree)
+                    ReportCategory.BLOCKED_DRAIN -> stringResource(R.string.category_blocked_drain)
+                    null -> ""
+                }
+                Text(
+                    text = stringResource(R.string.report_ai_suggested, suggestedLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            aiUnavailable -> Text(
+                text = stringResource(R.string.report_ai_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        AiCheckToggle(
+            settings = aiSettings,
+            onEnabledChanged = { enabled ->
+                if (!enabled) {
+                    resetAiState()
+                } else if (preparedPhotos.isNotEmpty() && !isCheckingAi && aiSuggestedCategory == null) {
+                    runAiCategoryCheck(preparedPhotos.first())
+                }
+            },
+        )
 
         OutlinedTextField(
             value = note,
@@ -329,6 +429,8 @@ fun ReportScreen(
                     preparedPhotos.clear()
                     blurFailed = false
                     statusMessage = null
+                    resetAiState()
+                    userPickedCategoryManually = false
                 },
                 enabled = !isProcessingPhoto && !isSubmitting,
             ) {
@@ -382,6 +484,8 @@ fun ReportScreen(
                         ).getOrThrow()
 
                         preparedPhotos.clear()
+                        resetAiState()
+                        userPickedCategoryManually = false
                         note = ""
                         location = null
                         onReportSubmitted(reportId)

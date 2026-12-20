@@ -210,4 +210,15 @@
     <string name="demo_storm_section_title">Kawalan demo (Debug)</string>
     <string name="demo_storm_switch_label">Simulasi ribut (Demo)</string>
     <string name="demo_storm_switch_help">Memainkan senario ribut demo berlabel pada Utama, Peta, dan Semak Laluan tanpa mengubah data langsung Firestore.</string>
+    <!-- Semakan foto AI (FR5.1) -->
+    <string name="ai_check_section_heading">Semakan foto AI (pilihan)</string>
+    <string name="ai_check_title">Cadangan kategori foto AI</string>
+    <string name="ai_check_subtitle">Dimatikan secara lalai. Anda boleh melapor tanpanya.</string>
+    <string name="ai_check_notice_title">Sebelum anda menghidupkan ini</string>
+    <string name="ai_check_notice_body">Jika dihidupkan, foto yang dikaburkan (tanpa data lokasi atau masa) akan dihantar ke Google Gemini untuk mencadangkan banjir, pokok tumbang, atau longkang tersumbat.\n\nOleh kerana kami menggunakan pelan percuma Google, Google mungkin menggunakan apa yang dihantar untuk menambah baik produknya, dan ia mungkin disemak oleh manusia.\n\nAnda memilih kategori akhir. Anda boleh mematikannya pada bila-bila masa, dan pelaporan tetap berfungsi tanpanya.</string>
+    <string name="ai_check_turn_on">Hidupkan</string>
+    <string name="ai_check_cancel">Batal</string>
+    <string name="report_ai_checking">Menyemak foto dengan AI…</string>
+    <string name="report_ai_suggested">Cadangan AI: %s (anda boleh tukar di atas)</string>
+    <string name="report_ai_unavailable">Cadangan AI tidak tersedia. Sila pilih kategori.</string>
 </resources>
