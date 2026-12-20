@@ -28,6 +28,7 @@
     <string name="home_view_all_notices">Lihat semua</string>
 
     <!-- Notices -->
+    <string name="notices_loading">Memuatkan notis…</string>
     <string name="notices_empty_title">Tiada notis rasmi</string>
     <string name="notices_empty_body">Tiada notis rasmi kakitangan buat masa ini.</string>
 

@@ -28,6 +28,7 @@
     <string name="home_view_all_notices">View all</string>
 
     <!-- Notices -->
+    <string name="notices_loading">Loading notices…</string>
     <string name="notices_empty_title">No official notices</string>
     <string name="notices_empty_body">No official staff notices at the moment.</string>
 
