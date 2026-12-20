@@ -12,6 +12,9 @@
     <string name="zone_clear">Selamat</string>
     <string name="zone_caution">Berhati-hati</string>
     <string name="zone_flooded">Banjir</string>
+    <!-- FR5.4: kuning kerana ramalan hujan sahaja ialah skor indikatif, bukan laporan yang disahkan -->
+    <string name="zone_indicative_score">Skor risiko banjir indikatif, bukan laporan yang disahkan</string>
+    <string name="map_indicative_note">Kuning kerana hujan: skor risiko banjir indikatif, bukan laporan yang disahkan</string>
 
     <!-- Home -->
     <string name="home_route_title">Bolehkah saya pergi ke kelas?</string>
@@ -20,6 +23,8 @@
     <string name="home_your_zones">Zon anda</string>
     <string name="home_no_zone_data">Belum ada laporan untuk zon yang anda ikuti.</string>
     <string name="home_colour_legend">Apakah maksud warna?</string>
+    <string name="home_official_notice">Notis rasmi</string>
+    <string name="home_view_all_notices">Lihat semua</string>
 
     <plurals name="banner_flooded_title">
         <item quantity="other">Banjir dilaporkan di %d zon</item>
@@ -48,6 +53,12 @@
     <string name="map_credit">© Penyumbang OpenStreetMap</string>
     <string name="map_load_failed_title">Peta tidak dapat dimuatkan</string>
     <string name="map_load_failed_body">Semak sambungan anda. Warna zon masih dipaparkan pada skrin Utama.</string>
+
+    <!-- The sheet that opens when a report pin is tapped (FR3.2) -->
+    <string name="report_sheet_loading">Memuatkan laporan…</string>
+    <string name="report_sheet_gone">Laporan ini tidak lagi tersedia. Ia mungkin telah dipadam.</string>
+    <string name="report_sheet_failed">Laporan tidak dapat dimuatkan. Semak sambungan anda.</string>
+    <string name="report_sheet_retry">Cuba lagi</string>
 
     <!-- Route check -->
 
@@ -93,4 +104,110 @@
         <item quantity="one">%1$s disahkan oleh %2$d orang di %3$s</item>
         <item quantity="other">%1$s disahkan oleh %2$d orang di %3$s</item>
     </plurals>
+
+    <!-- Pemberitahuan amaran hujan (FR4.1) -->
+    <string name="rain_warning_channel_name">Amaran hujan</string>
+    <string name="rain_warning_channel_desc">Amaran ramalan hujan lebat untuk zon kampus yang anda ikuti.</string>
+
+    <!-- Leave-now notifications (FR4.3) -->
+    <string name="leave_now_channel_name">Amaran keluar sekarang</string>
+    <string name="leave_now_channel_desc">Amaran apabila zon kampus yang anda ikuti bertukar merah, supaya anda boleh keluar dan mengelakkannya.</string>
+
+    <!-- Tindakan peta & dialog petunjuk warna / keselamatan banjir -->
+    <string name="map_report_button">Lapor</string>
+    <string name="legend_dialog_title">Warna zon &amp; keselamatan banjir</string>
+    <string name="legend_zones_heading">Maksud warna zon</string>
+    <string name="legend_pins_note">Pin kelabu ialah laporan belum disahkan dan tidak mengubah warna zon. Pin merah telah disahkan.</string>
+    <string name="legend_safety_heading">Panduan keselamatan banjir</string>
+    <string name="legend_disclaimer">Warna zon berdasarkan laporan pelajar, ramalan hujan dan tindihan kakitangan. Sentiasa ikut arahan rasmi UM.</string>
+    <string name="close">Tutup</string>
+
+    <!-- Skrin lapor bahaya & kad pengesahan -->
+    <string name="report_title">Lapor Bahaya Kampus</string>
+    <string name="report_step_location">1. Lokasi</string>
+    <string name="report_use_location">Guna lokasi saya</string>
+    <string name="report_refresh_location">Kemas kini lokasi saya</string>
+    <string name="report_getting_location">Mendapatkan lokasi…</string>
+    <string name="report_location_captured">Lokasi berjaya direkodkan</string>
+    <string name="report_location_permission_required">Benarkan lokasi tepat untuk melaporkan bahaya.</string>
+    <string name="report_location_failed">Tidak dapat mengesan lokasi anda. Cuba lagi.</string>
+    <string name="report_step_category">2. Kategori Bahaya</string>
+    <string name="report_note_label">Nota ringkas (pilihan, maks 300 aksara)</string>
+    <string name="report_step_photos">3. Foto (1–3, wajah dikaburkan sebelum muat naik)</string>
+    <string name="report_blurring">Mengaburkan…</string>
+    <string name="report_add_photos">Tambah atau lepaskan foto (%d/3)</string>
+    <string name="report_max_photos">Hanya sehingga 3 foto boleh dilampirkan.</string>
+    <string name="report_photo_failed">Tidak dapat menyediakan foto. Cuba foto lain atau kosongkan pilihan.</string>
+    <string name="report_clear_photos">Kosongkan Foto</string>
+    <string name="report_blurred_preview">Pratonton dikaburkan %s</string>
+    <string name="report_submit_button">Hantar Laporan</string>
+    <string name="report_submit_failed">Gagal menghantar laporan.</string>
+    <string name="report_err_location_off">Hidupkan lokasi peranti, kemudian cuba lagi.</string>
+    <string name="report_err_location_timeout">Tidak dapat mengesan lokasi anda. Cuba lagi di luar bangunan.</string>
+    <string name="report_err_outside_um">Anda perlu berada di dalam kampus UM untuk menghantar laporan.</string>
+    <string name="report_err_outside_zones">Lokasi anda di luar zon kampus yang dipetakan. Cuba lagi dari dalam kampus.</string>
+    <string name="report_err_sign_in_report">Sila log masuk dengan e-mel UM anda terlebih dahulu.</string>
+    <string name="report_err_um_email_report">Hanya e-mel @siswa.um.edu.my atau @um.edu.my yang disahkan boleh melapor.</string>
+    <string name="report_err_invalid_zone">Lokasi yang dipilih bukan dalam zon kampus yang sah.</string>
+    <string name="report_err_attach_photos">Lampirkan 1 hingga 3 foto yang dikaburkan sebelum menghantar.</string>
+    <string name="report_err_daily_limit">Had harian dicapai (5 laporan sehari). Padam laporan lama untuk membuka slot.</string>
+    <string name="report_err_hourly_zone_limit">Laporan untuk zon ini sudah dihantar dalam sejam yang lalu.</string>
+    <string name="report_err_sign_in_confirm">Log masuk dengan e-mel UM anda untuk mengesahkan.</string>
+    <string name="report_err_um_email_confirm">Hanya e-mel @siswa.um.edu.my atau @um.edu.my yang disahkan boleh mengesahkan.</string>
+    <string name="report_err_not_found">Laporan tidak dijumpai.</string>
+    <string name="report_err_already_confirmed">Anda sudah mengesahkan laporan ini.</string>
+    <string name="report_err_already_fixed">Laporan ini telah ditandakan sebagai selesai.</string>
+    <string name="report_err_stale_confirm">Laporan ini melebihi 6 jam dan tidak lagi boleh disahkan.</string>
+    <string name="report_err_sign_in_flag">Log masuk dengan e-mel UM anda untuk membenderakan foto.</string>
+    <string name="report_err_um_email_flag">Hanya e-mel @siswa.um.edu.my atau @um.edu.my yang disahkan boleh membenderakan foto.</string>
+    <string name="report_err_already_flagged">Anda sudah membenderakan laporan ini.</string>
+    <string name="report_err_sign_in_delete">Log masuk dengan e-mel UM anda untuk memadam laporan anda.</string>
+    <string name="report_err_um_email_delete">Hanya akaun UM yang disahkan boleh memadam laporan.</string>
+    <string name="report_err_outside_um_confirm">Anda mesti berada di dalam kampus Universiti Malaya untuk mengesahkan laporan.</string>
+    <string name="report_err_duplicate_within_50m">Laporan aktif sudah wujud dalam jarak 50 m. Ketik \"Masih banjir\" pada pin tersebut untuk mengesahkannya.</string>
+
+    <string name="report_privacy_notice_title">Sebelum Laporan Pertama Anda</string>
+    <string name="report_privacy_notice_body">Untuk melindungi privasi anda dan warga kampus lain:\n• Wajah dalam foto dikaburkan pada telefon anda sebelum muat naik (tiada foto tanpa kabur meninggalkan peranti anda).\n• Metadata foto (EXIF) dibuang dan lokasi GPS anda dibundarkan kepada ~20 m.\n• Identiti UM anda disembunyikan daripada pelajar lain dan foto dipadam secara automatik selepas 14 hari.</string>
+    <string name="report_privacy_notice_confirm">Faham, teruskan</string>
+    <string name="report_dialog_cancel">Batal</string>
+
+    <string name="confirm_status">Status: %1$s (%2$d / 3 pengesahan)</string>
+    <string name="confirm_status_unconfirmed">belum disahkan</string>
+    <string name="confirm_status_confirmed">disahkan</string>
+    <string name="confirm_status_fixed">selesai</string>
+    <string name="confirm_by_staff">Disahkan oleh kakitangan.</string>
+    <string name="confirm_recorded">Terima kasih! Pengesahan direkodkan (%d/3).</string>
+    <string name="confirm_failed">Tidak dapat mengesahkan laporan.</string>
+    <string name="confirm_button_confirmed">Disahkan</string>
+    <string name="confirm_button_still_flooded">Masih banjir</string>
+    <string name="flag_recorded">Foto dibenderakan untuk semakan kakitangan.</string>
+    <string name="flag_recorded_count">Masalah dilaporkan (%d/3 bendera).</string>
+    <string name="flag_recorded_hidden">Foto dibenderakan (%d/3) dan disembunyikan sehingga semakan kakitangan.</string>
+    <string name="flag_failed">Tidak dapat membenderakan foto.</string>
+    <string name="flag_button">Lapor masalah</string>
+    <string name="flag_button_flagged">Dibenderakan</string>
+    <string name="flag_dialog_title">Lapor Masalah</string>
+    <string name="flag_dialog_help">3 bendera daripada pelajar berbeza akan menyembunyikan foto sehingga semakan kakitangan.</string>
+    <string name="flag_reason_face_visible">Wajah tidak dikaburkan kelihatan</string>
+    <string name="flag_reason_wrong_place">Lokasi kampus salah</string>
+    <string name="flag_reason_spam">Spam atau bukan bahaya</string>
+    <string name="flag_submit_button">Hantar Bendera</string>
+    <string name="flag_photos_hidden_notice">Foto disembunyikan sementara menunggu semakan kakitangan (%d bendera).</string>
+    <string name="delete_report_dialog_title">Padam Laporan Anda?</string>
+    <string name="delete_report_dialog_body">Ini akan memadam laporan, foto, dan pengesahan anda secara kekal, serta membebaskan 1 slot dalam had 5 laporan harian anda.</string>
+    <string name="delete_report_confirm">Padam</string>
+    <string name="delete_report_button">Padam Laporan Saya</string>
+    <string name="delete_report_deleting">Memadam…</string>
+    <string name="delete_report_success">Laporan dipadam. Slot harian anda telah dibebaskan.</string>
+    <string name="delete_report_failed">Tidak dapat memadam laporan.</string>
+
+    <!-- Staff-notice pop-up (FR4.2) -->
+    <string name="notice_popup_ok">OK</string>
+
+    <!-- Simulate-storm demo switch -->
+    <string name="demo_storm_banner">DATA DEMO SIMULASI — SENARIO RIBUT TERKAWAL (BUKAN AMARAN LANGSUNG UM)</string>
+    <string name="demo_storm_turn_off">Matikan</string>
+    <string name="demo_storm_section_title">Kawalan demo (Debug)</string>
+    <string name="demo_storm_switch_label">Simulasi ribut (Demo)</string>
+    <string name="demo_storm_switch_help">Memainkan senario ribut demo berlabel pada Utama, Peta, dan Semak Laluan tanpa mengubah data langsung Firestore.</string>
 </resources>

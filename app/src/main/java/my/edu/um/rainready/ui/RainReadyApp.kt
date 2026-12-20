@@ -2,6 +2,7 @@ package my.edu.um.rainready.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -12,11 +13,13 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,12 +34,20 @@ import androidx.navigation.compose.rememberNavController
 import com.google.firebase.firestore.FirebaseFirestore
 import my.edu.um.rainready.BuildConfig
 import my.edu.um.rainready.R
+import my.edu.um.rainready.data.AdminFeed
 import my.edu.um.rainready.data.CampusData
+import my.edu.um.rainready.data.DemoStormController
+import my.edu.um.rainready.data.DemoStormScenario
 import my.edu.um.rainready.data.HomeRepository
 import my.edu.um.rainready.data.MapRepository
 import my.edu.um.rainready.data.RouteChecker
 import my.edu.um.rainready.data.SampleRouteChecker
+import my.edu.um.rainready.data.StaffAdminRepository
+import my.edu.um.rainready.data.StaffAdminRules
+import my.edu.um.rainready.alerts.StaffNoticePopupLogic
+import my.edu.um.rainready.alerts.StaffNoticeSeenStore
 import my.edu.um.rainready.data.ZoneRulesRepository
+import my.edu.um.rainready.ui.components.DemoStormBanner
 
 /** The four bottom-bar tabs from the Figma nav bar. */
 enum class Tab(val route: String, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
@@ -51,6 +62,7 @@ object Routes {
     const val ROUTE_CHECK = "route_check"
     const val REPORT = "report"
     const val SIGN_IN = "sign_in"
+    const val STAFF_ADMIN = "staff_admin"
 }
 
 /**
@@ -62,6 +74,9 @@ fun RainReadyApp(
     homeRepository: HomeRepository? = null,
     mapRepository: MapRepository? = null,
     routeChecker: RouteChecker? = null,
+    /** True after the user taps a leave-now notification (FR4.3): open the route check once. */
+    openRouteCheckRequest: Boolean = false,
+    onRouteCheckOpened: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val campus = remember { CampusData.load(context) }
@@ -69,10 +84,15 @@ fun RainReadyApp(
     // One zone feed for Home, the map and the route check: Jingying's zone colour rules run over the
     // live reports and staff overrides (Firestore) and the rain forecast (Open-Meteo). Demo builds made
     // with -Prainready.sampleData=true use the sample inputs instead.
-    val zones = remember {
+    val isDemoStorm by DemoStormController.enabled.collectAsState()
+    val liveZones = remember {
         if (BuildConfig.SAMPLE_DATA) ZoneRulesRepository.sample(campus)
         else ZoneRulesRepository.live(campus, FirebaseFirestore.getInstance(), scope)
     }
+    val demoZones = remember(isDemoStorm) {
+        if (isDemoStorm) DemoStormScenario.repository(campus) else null
+    }
+    val zones = demoZones ?: liveZones
     val home = homeRepository ?: zones
     val map = mapRepository ?: zones
     // The route checker follows the same map data, so a new report changes the verdict by itself.
@@ -83,6 +103,33 @@ fun RainReadyApp(
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
     val onTab = Tab.entries.any { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
+
+    // FR4.2 pop-up (option A): watch the newest notice while the app is open and show each new one once.
+    val isMalay = stringResource(R.string.language_code) == "ms"
+    val popupFeed = remember(homeRepository) {
+        if (BuildConfig.SAMPLE_DATA || homeRepository != null) null
+        else StaffAdminRepository().observeNotices(limit = 1)
+    }
+    val newestNotice = popupFeed?.collectAsState(initial = AdminFeed(emptyList()))?.value?.data?.firstOrNull()
+    // Saved across rotation, so an open pop-up stays open; the "seen" record keeps it to one showing.
+    var popupNoticeId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(newestNotice?.noticeId, newestNotice?.createdAtMillis) {
+        val notice = newestNotice ?: return@LaunchedEffect
+        val text = StaffAdminRules.displayNoticeText(notice.textEn, notice.textMs, isMalay)
+        val now = System.currentTimeMillis()
+        if (StaffNoticePopupLogic.shouldPopUp(notice.noticeId, notice.createdAtMillis, text, now) &&
+            StaffNoticeSeenStore.forContext(context).tryClaim(notice.noticeId, now)
+        ) {
+            popupNoticeId = notice.noticeId
+        }
+    }
+
+    LaunchedEffect(openRouteCheckRequest) {
+        if (openRouteCheckRequest) {
+            nav.navigate(Routes.ROUTE_CHECK) { launchSingleTop = true }
+            onRouteCheckOpened()
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -117,14 +164,62 @@ fun RainReadyApp(
             }
         },
     ) { innerPadding ->
-        NavHost(
-            navController = nav,
-            startDestination = Tab.HOME.route,
-            modifier = Modifier.padding(innerPadding),
+        val popupNotice = newestNotice?.takeIf { it.noticeId == popupNoticeId }
+        if (popupNotice != null) {
+            StaffNoticeDialog(
+                text = StaffAdminRules.displayNoticeText(popupNotice.textEn, popupNotice.textMs, isMalay),
+                onDismiss = { popupNoticeId = null },
+                onViewAll = {
+                    popupNoticeId = null
+                    nav.navigate(Tab.NOTICES.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
         ) {
+            if (isDemoStorm) {
+                DemoStormBanner(onTurnOff = { DemoStormController.setEnabled(false) })
+            }
+            NavHost(
+                navController = nav,
+                startDestination = Tab.HOME.route,
+                modifier = Modifier.weight(1f),
+            ) {
             composable(Tab.HOME.route) {
                 val state by home.home.collectAsState(initial = null)
-                state?.let { HomeScreen(it, onChooseBuilding = { nav.navigate(Routes.ROUTE_CHECK) }) }
+                val noticesFlow = remember(homeRepository) {
+                    if (BuildConfig.SAMPLE_DATA || homeRepository != null) null
+                    else StaffAdminRepository().observeNotices(limit = 1)
+                }
+                val noticesFeed = noticesFlow
+                    ?.collectAsState(initial = AdminFeed(emptyList()))
+                    ?.value
+                var showLegend by remember { mutableStateOf(false) }
+                state?.let {
+                    HomeScreen(
+                        state = it,
+                        onChooseBuilding = { nav.navigate(Routes.ROUTE_CHECK) },
+                        onShowLegend = { showLegend = true },
+                        latestNotice = noticesFeed?.data?.firstOrNull(),
+                        onOpenNotices = {
+                            nav.navigate(Tab.NOTICES.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    )
+                }
+                if (showLegend) {
+                    ColourLegendDialog(onDismiss = { showLegend = false })
+                }
             }
             composable(Tab.MAP.route) {
                 val state by map.map.collectAsState(initial = null)
@@ -138,12 +233,16 @@ fun RainReadyApp(
             composable(Tab.NOTICES.route) { NoticesScreen() }
             composable(Tab.SETTINGS.route) {
                 SettingsScreen(
-                    onSignIn = { nav.navigate(Routes.SIGN_IN) }
+                    onSignIn = { nav.navigate(Routes.SIGN_IN) },
+                    onOpenStaffAdmin = { nav.navigate(Routes.STAFF_ADMIN) },
                 )
             }
 
             composable(Routes.SIGN_IN) {
                 SignInScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.STAFF_ADMIN) {
+                StaffAdminScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.ROUTE_CHECK) {
                 val state by map.map.collectAsState(initial = null)
@@ -169,6 +268,7 @@ fun RainReadyApp(
                     onBack = { nav.popBackStack() },
                 )
             }
+        }
         }
     }
 }

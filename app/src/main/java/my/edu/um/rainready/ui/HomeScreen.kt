@@ -1,6 +1,8 @@
 package my.edu.um.rainready.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,8 +33,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import my.edu.um.rainready.R
+import my.edu.um.rainready.data.OfficialNotice
 import my.edu.um.rainready.data.SampleHomeRepository
+import my.edu.um.rainready.data.StaffAdminRules
 import my.edu.um.rainready.model.HomeState
+import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.model.worstStatus
 import my.edu.um.rainready.ui.components.ZoneCard
@@ -39,6 +46,7 @@ import my.edu.um.rainready.ui.components.style
 import my.edu.um.rainready.ui.theme.RainReadyTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import java.util.Date
 
 /**
  * Home screen from Figma "01 Home · rain" and "08 Home · no problems".
@@ -54,8 +62,11 @@ fun HomeScreen(
     onChooseBuilding: () -> Unit,
     modifier: Modifier = Modifier,
     onShowLegend: (() -> Unit)? = null,
+    latestNotice: OfficialNotice? = null,
+    onOpenNotices: (() -> Unit)? = null,
     clock: () -> Long = System::currentTimeMillis,
 ) {
+    val isMalay = stringResource(R.string.language_code) == "ms"
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -78,6 +89,10 @@ fun HomeScreen(
         }
 
         RouteCheckCard(onChooseBuilding)
+
+        latestNotice?.let { notice ->
+            OfficialNoticeHomeCard(notice = notice, onOpenNotices = onOpenNotices)
+        }
 
         StatusBanner(state, rememberIsStale(state.updatedAtMillis, clock))
 
@@ -142,7 +157,12 @@ fun HomeScreen(
                 )
             } else {
                 visibleZones.forEach {
-                    ZoneCard(it.name, it.detail, it.status)
+                    ZoneCard(
+                        name = LocalizedZoneText.zoneLabel(it.id, it.name, isMalay),
+                        detail = LocalizedZoneText.zoneDetail(it.detail, isMalay),
+                        status = it.status,
+                        indicative = it.indicative,
+                    )
                 }
             }
         }
@@ -192,6 +212,71 @@ private fun RouteCheckCard(onChooseBuilding: () -> Unit) {
     }
 }
 
+/** FR4.2: Latest official staff notice shown as a card on the Home screen. */
+@Composable
+private fun OfficialNoticeHomeCard(
+    notice: OfficialNotice,
+    onOpenNotices: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    val isMalay = stringResource(R.string.language_code) == "ms"
+    val body = StaffAdminRules.displayNoticeText(
+        textEn = notice.textEn,
+        textMs = notice.textMs,
+        isMalay = isMalay,
+    )
+    if (body.isBlank()) return
+
+    val cardModifier = if (onOpenNotices != null) {
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenNotices)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Card(
+        modifier = cardModifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_official_notice),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (onOpenNotices != null) {
+                    Text(
+                        text = stringResource(R.string.home_view_all_notices),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Text(text = body, style = MaterialTheme.typography.bodyMedium)
+            notice.createdAtMillis?.let { millis ->
+                val formatted = DateFormat.getMediumDateFormat(context).format(Date(millis)) +
+                    " · " + DateFormat.getTimeFormat(context).format(Date(millis))
+                Text(
+                    text = formatted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 /** Home's weather line from the live forecast: the rain expected in the next hour on campus. */
 @Composable
 private fun rainLine(mm: Double?): String = when {
@@ -206,6 +291,7 @@ private fun rainLine(mm: Double?): String = when {
  */
 @Composable
 private fun StatusBanner(state: HomeState, stale: Boolean) {
+    val isMalay = stringResource(R.string.language_code) == "ms"
     val time = timeText(state.updatedAtMillis)
     val flooded = state.zones.filter { it.status == ZoneStatus.FLOODED }
     val caution = state.zones.filter { it.status == ZoneStatus.CAUTION }
@@ -226,11 +312,19 @@ private fun StatusBanner(state: HomeState, stale: Boolean) {
         when (worst) {
             ZoneStatus.FLOODED -> {
                 title = pluralStringResource(R.plurals.banner_flooded_title, flooded.size, flooded.size)
-                body = stringResource(R.string.banner_zones_updated, flooded.joinToString(", ") { it.name }, time)
+                body = stringResource(
+                    R.string.banner_zones_updated,
+                    flooded.joinToString(", ") { LocalizedZoneText.zoneLabel(it.id, it.name, isMalay) },
+                    time,
+                )
             }
             ZoneStatus.CAUTION -> {
                 title = pluralStringResource(R.plurals.banner_caution_title, caution.size, caution.size)
-                body = stringResource(R.string.banner_zones_updated, caution.joinToString(", ") { it.name }, time)
+                body = stringResource(
+                    R.string.banner_zones_updated,
+                    caution.joinToString(", ") { LocalizedZoneText.zoneLabel(it.id, it.name, isMalay) },
+                    time,
+                )
             }
             ZoneStatus.CLEAR -> {
                 title = stringResource(R.string.banner_clear_title)

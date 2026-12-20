@@ -28,7 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import my.edu.um.rainready.UmAuth
 
-private fun translateAuthMessage(message: String, isMalay: Boolean): String {
+internal fun translateAuthMessage(message: String, isMalay: Boolean): String {
     if (!isMalay) return message
 
     return when (message) {
@@ -47,8 +47,32 @@ private fun translateAuthMessage(message: String, isMalay: Boolean): String {
         "Account created, but verification email failed. Use Resend verification when available." ->
             "Akaun telah dibuat, tetapi e-mel pengesahan gagal dihantar. Gunakan Hantar semula pengesahan."
 
-        "Could not create account. It may already exist, or the password may not meet the project policy." ->
-            "Akaun tidak dapat dibuat. Akaun mungkin sudah wujud atau kata laluan tidak memenuhi syarat."
+        "An account with this UM email already exists. Try Sign in or Forgot password." ->
+            "Akaun dengan e-mel UM ini sudah wujud. Cuba Log masuk atau Lupa kata laluan."
+
+        "Password is too weak. Use at least 6 characters with upper/lowercase letters, numbers, and a symbol." ->
+            "Kata laluan terlalu lemah. Gunakan sekurang-kurangnya 6 aksara dengan huruf besar/kecil, nombor dan simbol."
+
+        "Password does not meet the project password policy. Mix upper/lowercase letters, numbers, and a symbol." ->
+            "Kata laluan tidak memenuhi syarat projek. Gabungkan huruf besar/kecil, nombor dan simbol."
+
+        "No internet connection. Check your network and try again." ->
+            "Tiada sambungan internet. Semak rangkaian anda dan cuba lagi."
+
+        "Too many attempts. Wait a moment and try again." ->
+            "Terlalu banyak percubaan. Tunggu sebentar dan cuba lagi."
+
+        "Email/password sign-in is not enabled for this Firebase project." ->
+            "Log masuk e-mel/kata laluan belum diaktifkan untuk projek Firebase ini."
+
+        "Could not create account. Check your details and connection." ->
+            "Akaun tidak dapat dibuat. Semak maklumat dan sambungan anda."
+
+        "Incorrect UM email or password." ->
+            "E-mel UM atau kata laluan tidak tepat."
+
+        "This account has been disabled. Contact the RainReady team." ->
+            "Akaun ini telah dinyahaktifkan. Hubungi pasukan RainReady."
 
         "Enter your UM email and password." ->
             "Masukkan e-mel UM dan kata laluan anda."
@@ -81,8 +105,31 @@ private fun translateAuthMessage(message: String, isMalay: Boolean): String {
             "Jika akaun wujud, semak e-mel anda untuk pautan menetapkan semula kata laluan."
         "Could not request a password reset. Check your connection and try again." ->
             "Permintaan menetapkan semula kata laluan gagal. Semak sambungan dan cuba lagi."
-        else -> message
+
+        else -> translateDynamicAuthFallback(message)
     }
+}
+
+private fun translateDynamicAuthFallback(message: String): String {
+    extractErrorCode(message, "Could not create account (", "). Check your details and try again.")
+        ?.let { return "Akaun tidak dapat dibuat ($it). Semak maklumat anda dan cuba lagi." }
+
+    extractErrorCode(message, "Sign-in failed (", "). Check your details and connection.")
+        ?.let { return "Log masuk gagal ($it). Semak maklumat dan sambungan anda." }
+
+    extractErrorCode(message, "Could not verify account (", "). Check your email, password, and connection.")
+        ?.let { return "Akaun tidak dapat disahkan ($it). Semak e-mel, kata laluan dan sambungan anda." }
+
+    extractErrorCode(message, "Could not request a password reset (", "). Check your connection and try again.")
+        ?.let { return "Permintaan menetapkan semula kata laluan gagal ($it). Semak sambungan dan cuba lagi." }
+
+    return message
+}
+
+private fun extractErrorCode(message: String, prefix: String, suffix: String): String? {
+    if (!message.startsWith(prefix) || !message.endsWith(suffix)) return null
+    val code = message.removePrefix(prefix).removeSuffix(suffix)
+    return code.takeIf { it.isNotBlank() }
 }
 
 @Composable

@@ -36,7 +36,7 @@ Plan updated 2 Nov 2026 (v2). Exam and busy dates are not collected, so the week
 | **Week 3** | 16 to 22 Nov | **Flat 2D map with zones and pins by Sun 22 Nov**; confirmations and trust rules; zone colour engine; face blur; path list built and walked on campus; test the alert sending; sign-in finished and settings screen (Isaac) | zy, Jingying, Emmanuel, Chen Xi, Ker Li, Isaac |
 | **Week 4** | 23 to 29 Nov | **Route check ("Can I get to class?")**; GitHub rain robot; photo check | Jingying, Emmanuel, Ker Li, Chen Xi |
 | **Dec wk 1** | 30 Nov to 6 Dec | Admin page; Notices tab; onboarding and colour legend; phone backup rain check; staff-notice pop-ups; Malay text and verdict wording; risk score; "simulate storm" script (Jingying reviews); map polish | Isaac, Ker Li, Chen Xi, zy, Jingying, Emmanuel |
-| **Dec wk 2** | 7 to 13 Dec | Integration; leave-now alert; **chatbot decision Mon 7 Dec (only if route check, admin page and Malay text are done); plate blur only if on schedule**; 50-phone script ready | All six |
+| **Dec wk 2** | 7 to 13 Dec | Integration; leave-now alert; **scope cuts applied 7–8 Dec (FR5.3 chatbot, number-plate blur, onboarding polish cut; Chen Xi's remaining tasks reassigned)**; 50-phone script ready | All |
 | **Dec wk 3** | 14 to 20 Dec | Testing; AI accuracy tests; 50-phone test and Jingying's speed analysis; usability round 2 (5 students); report section first drafts; **freeze on 20 Dec** | All six |
 | 21 to 27 Dec | | Two practice runs; record video scene by scene; each member records own part | All |
 | 28 Dec to 2 Jan | | Edit video; **submit Sat 2 Jan** | Isaac |
@@ -60,12 +60,14 @@ Each person writes their own report section as they go, not all at the end. Each
 ## Cut order if we fall behind
 
 First dropped is first:
-1. Chatbot
-2. Plate blur
-3. Onboarding polish
+1. Chatbot — **Cut (7–8 Dec 2026)**
+2. Plate blur — **Cut (7–8 Dec 2026)**
+3. Onboarding polish — **Cut (7–8 Dec 2026)**
 4. Park smart and extras
 5. Leave-now alert
 6. Photo AI classification (people pick the category by hand)
+
+**7–8 Dec 2026 cut & reassignment record:** Items 1–3 above (FR5.3 chatbot, number-plate blur, and onboarding polish) were officially cut to protect core features and testing ahead of the 20 Dec feature freeze. Chen Xi's remaining Module 5 tasks were reassigned on 8 Dec 2026: FR5.4 indicative flood-risk score and the NFR2 30-photo face-blur accuracy test/FR5.2 justification to Emmanuel; FR5.1 AI photo-check and accuracy test/FR5.1 justification to Jingying; and EN/BM flood safety guidelines plus recording the scope cuts to Isaac.
 
 Never cut: report, confirm, red pin, warning, the "Can I get to class?" verdict, and face blur. A flat 2D map must work by Sun 22 Nov.
 

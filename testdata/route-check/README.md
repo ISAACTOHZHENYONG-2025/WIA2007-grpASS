@@ -7,7 +7,7 @@ test cases RC-01 to RC-04. Owner: Ker Li.
 | ID | Trip | Data loaded | Expected |
 |---|---|---|---|
 | RC-01 | KK8 → FSKTM | nothing | **Go.** P01 |
-| RC-02 | LRT → MAINLIB | staff override `yellow` on Z6 (2 h) | **Go, take care.** P14, leave 10 min early |
+| RC-02 | LRT → MAINLIB | staff override `yellow` on Z6 (2 h) | **Go, take care.** P14, no leave-early line (a staff caution, not rain) |
 | RC-03 | KK3 → FASS | confirmed fallen tree in Z5 (40 min ago) | **Use safer route** P04, +4 min, P03 grey |
 | RC-04 | KK3 → FASS | confirmed flood in Z2 (25 min ago) | **No safe route reported**, P03 and P04 grey |
 | EX-01 to EX-05 | KK3 → FASS | optional edge cases: grey report, fixed report, report older than 6 h, staff red, expired override | see `scenarios.json` |
@@ -16,7 +16,7 @@ Same trips as Jingying's `RouteVerdictEngineTest`, except RC-04 uses KK3 → FAS
 
 ## Why the data is like this
 - Zone colours come from Jingying's rules: confirmed, unfixed report under 6 h = red; staff override = its colour; rain forecast on low/medium ground = yellow.
-- **Rain can't be seeded**: the app reads the live Open-Meteo forecast. So RC-02 gets yellow from a staff override. Check the Home weather line before testing: the four main cases still give the same verdict in heavy rain, but EX-01, EX-02, EX-03 and EX-05 need the forecast at 15 mm or less.
+- **Rain can't be seeded**: the app reads the live Open-Meteo forecast. So RC-02 gets yellow from a staff override. Check the Home weather line before testing: the four main cases still give the same verdict in heavy rain (RC-02 then also shows "Leave 10 minutes early"), but EX-01, EX-02, EX-03 and EX-05 need the forecast at 15 mm or less.
 - Everything goes into the **local Firestore emulator**, never the real project. Report rows are marked `note: TEST DATA <id>` and have no photos.
 
 ## How to run (with Jingying and Emmanuel)
