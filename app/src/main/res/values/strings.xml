@@ -309,4 +309,16 @@
     <string name="staff_admin_cleanup_button">Clean now</string>
     <string name="staff_admin_cleanup_success">Cleanup complete: deleted %1$d photo(s) from %2$d old report(s).</string>
     <string name="staff_admin_cleanup_failed">Cleanup failed.</string>
+
+    <!-- AI photo check (FR5.1) -->
+    <string name="ai_check_section_heading">AI photo check (optional)</string>
+    <string name="ai_check_title">AI photo category suggestion</string>
+    <string name="ai_check_subtitle">Off by default. You can report without it.</string>
+    <string name="ai_check_notice_title">Before you turn this on</string>
+    <string name="ai_check_notice_body">If on, the blurred photo (no location or time data) is sent to Google Gemini to suggest flood, fallen tree, or blocked drain.\n\nBecause we use Google\'s free tier, Google may use what is sent to improve its products, and people may review it.\n\nYou choose the final category. You can turn this off any time, and reporting works without it.</string>
+    <string name="ai_check_turn_on">Turn on</string>
+    <string name="ai_check_cancel">Cancel</string>
+    <string name="report_ai_checking">Checking photo with AI…</string>
+    <string name="report_ai_suggested">AI suggested: %s (you can change this above)</string>
+    <string name="report_ai_unavailable">AI suggestion unavailable. Please choose a category.</string>
 </resources>

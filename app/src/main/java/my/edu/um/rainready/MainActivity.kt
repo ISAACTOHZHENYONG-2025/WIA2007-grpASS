@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import my.edu.um.rainready.ai.AppCheckSetup
 import my.edu.um.rainready.alerts.LeaveNowLogic
 import my.edu.um.rainready.alerts.RainWarningDedupeStore
 import my.edu.um.rainready.alerts.RainWarningNotifier
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
         MapLibre.getInstance(applicationContext)
         // Test builds made with -Prainready.firestoreEmulator=127.0.0.1 read a local Firestore emulator.
         FirestoreSetup.useEmulatorIfAsked()
+        AppCheckSetup.install(applicationContext)
         RainWarningScheduler.initialize(applicationContext)
         maybeRequestNotificationPermission()
         handleAlertIntent(intent)
