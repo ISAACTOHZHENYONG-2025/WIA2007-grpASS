@@ -1,94 +1,111 @@
 # RainReady
 
-An Android app for Universiti Malaya (UM) students and staff that gives **one campus view of flood and rain risk**, and answers the question every student asks on a rainy day: **"Can I get to class?"**
+RainReady is an Android app for Universiti Malaya (UM) students and staff. It combines live flood reports, rain forecasts, and walking route checks in one campus view to answer whether you can get to class safely.
 
-- **Course:** WIA2007 Mobile Application Development, group project (2026/2027 Semester 1)
-- **SDG:** 13 (Climate Action), target **13.1** (strengthen resilience and adaptive capacity to climate-related hazards)
-- **Status:** planning. No app code has been written yet.
+- Course: WIA2007 Mobile Application Development group project (2026/2027 Semester 1).
+- SDG: Goal 13 (Climate Action), target 13.1 (strengthen resilience and adaptive capacity to climate-related hazards).
+- Status: Feature-complete on `main` and frozen for demo recording and the final report.
 
 ## The problem
 
-Heavy rain on the UM campus floods roads and car parks and brings down trees. Students find out by walking into it, or from scattered WhatsApp messages. There is no single, trusted place that shows which parts of campus are affected right now, or which way to walk to class.
+Heavy rain on the UM campus floods roads and car parks and brings down trees. Students usually find out by walking into it or from scattered WhatsApp messages. There is no single trusted place that shows which parts of campus are affected right now, or which way to walk to class.
 
 ## The idea in one sentence
 
-Someone sees water, reports it with a photo, other students confirm it, the map turns red, everyone is warned, and the route check tells you the safer way to class.
+Someone sees water, reports it with a photo, other students confirm it, the map turns red, everyone is warned, and the route check shows a safer way to class.
 
 ## What the app does
 
 | Module | What it gives you |
 |---|---|
-| 1. Settings and access | English or Malay, follow the zones you care about, UM-email sign-in to report, staff roles |
-| 2. Flood map and route check | 2D campus map with green, yellow and red zones, report pins, and **"Can I get to class?"**: pick a building and get Go / Go, take care / Use safer route / No safe route reported |
-| 3. Reporting | Report with live photos and location; others confirm; staff mark fixed |
-| 4. Alerts | Rain warnings, official staff notices, leave-now alert |
-| 5. AI and risk | Photo check, face blur, indicative risk score; a bilingual "Is it safe?" chatbot if time allows |
+| 1. Settings and access | English or Malay interface, zone subscriptions, UM-email sign-in to report, and staff admin tools |
+| 2. Flood map and route check | 2D campus map with green, yellow, and red zones, report pins, and a route check that picks a building and returns Go, Go (take care), Use safer route, or No safe route reported |
+| 3. Reporting | Live photo and location reports, peer confirmations, and staff resolution controls |
+| 4. Alerts | Rain warnings, official staff notices, and leave-now alerts |
+| 5. AI and risk | On-device ML Kit face blur, Gemini photo category check, and an indicative flood risk score |
 
-Full list with requirement numbers: [docs/FEATURES.md](docs/FEATURES.md).
+See [docs/FEATURES.md](docs/FEATURES.md) for the full list of functional and non-functional requirements.
 
-No sign-in is needed to view the map, get alerts, or use the route check. A verified UM email is needed only to report or confirm.
+Anyone can view the map, receive alerts, and use the route check without signing in. Only reporting or confirming requires a verified UM email.
 
 ## Tech
 
-- Android Studio, Kotlin, Jetpack Compose. Android only: building for iPhone needs a Mac, and the team works on Windows
-- Firebase (Auth, Firestore, push). Free plan only: no Cloud Functions
-- Open-Meteo for rain forecasts (free, no key)
-- MapLibre with OpenStreetMap data for the 2D map
-- A hand-made list of campus paths and buildings for the route check (no live routing service)
-- Google Gemini through Firebase for the photo check (no key stored in the app)
-- A scheduled GitHub job (every 15 minutes) sends rain warnings and leave-now alerts and cleans up old photos
+- The Android app uses Kotlin, Jetpack Compose, and Material 3 in Android Studio.
+- Authentication, database storage, and push notifications run on Firebase Authentication (UM email), Cloud Firestore, and Firebase Cloud Messaging on the free Spark plan, without Cloud Functions.
+- The 2D map uses MapLibre with OpenStreetMap data. Local JSON and GeoJSON files in `app/src/main/assets/` store UM zones, buildings, and walking paths.
+- Hourly rain forecasts come from Open-Meteo (free, no API key required).
+- Photo category checks call Google Gemini through Firebase AI Logic with App Check. On-device Google ML Kit Face Detection blurs faces before upload.
+- Scheduled GitHub Actions in `robot/` run every 15 minutes for rain warnings and leave-now alerts, and once daily to delete expired report photos after 14 days.
 
-Map data: (c) OpenStreetMap contributors.
+Map data is (c) OpenStreetMap contributors.
 
 ## Team
 
 | Member | Role |
 |---|---|
-| Isaac (leader) | Project manager + developer (Module 1, admin page) |
-| Jingying | Software architect + backend developer |
-| Emmanuel Heng | UI/UX lead + map developer |
-| zy | Reporting + database developer |
-| Chen Xi | AI + risk developer |
-| Ker Li | QA lead + alerts developer |
+| Isaac (leader) | Project manager and developer (Module 1, admin page) |
+| Jingying | Software architect and backend developer |
+| Emmanuel Heng | UI/UX lead and map developer |
+| zy | Reporting and database developer |
+| Chen Xi | AI and risk developer |
+| Ker Li | QA lead and alerts developer |
 
-Details, hours and buddy pairs: [docs/ROLES.md](docs/ROLES.md).
+See [docs/ROLES.md](docs/ROLES.md) for responsibilities, hour logs, and buddy pairs.
 
 ## Documents
 
-- [docs/TEAM_BRIEFING.md](docs/TEAM_BRIEFING.md): start here. The idea, each person's job, week by week, what to research and which tools
-- [docs/FEATURES.md](docs/FEATURES.md): the 5 modules, every functional requirement, the 2 non-functional requirements
-- [docs/ROLES.md](docs/ROLES.md): who builds what and who writes which report section
-- [docs/SCHEDULE.md](docs/SCHEDULE.md): week by week to 3 Jan (video) and 10 Jan (report)
-- [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md): every use of an AI tool, logged the same day
+- [docs/TEAM_BRIEFING.md](docs/TEAM_BRIEFING.md) covers the project idea, team roles, weekly plan, research topics, and tools.
+- [docs/FEATURES.md](docs/FEATURES.md) lists all five modules, every functional requirement, and both non-functional requirements.
+- [docs/ROLES.md](docs/ROLES.md) maps who builds each feature and who writes each report section.
+- [docs/SCHEDULE.md](docs/SCHEDULE.md) tracks the weekly timeline up to the 3 Jan video deadline and 10 Jan report deadline.
+- [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md) logs every use of an AI tool on the day it happened.
 
 ## What is in this repo
 
-| Folder | What goes in it | Owner |
-|---|---|---|
-| `docs/` | Features, roles, schedule, team briefing, AI Usage Log | Isaac |
-| `app/` (created by Android Studio) | The Android app | Everyone |
-| `.github/workflows/` and `robot/` | The scheduled alert and clean-up job | Ker Li |
-| `firebase/` | Security rules and Firebase settings | Jingying, zy |
-| `data/` | Zones, buildings and campus paths | Jingying, Emmanuel |
-| `design/` | Exported screens, colours, icons | Emmanuel |
-| `tests/` | Test plan, test cases, 50-phone script, results | Ker Li |
-| `ai-tests/` | AI test results and written justifications (no photos) | Chen Xi |
+| Folder | What is in it |
+|---|---|
+| `app/` | Android app source (`src/main`), JVM unit tests (`src/test`), instrumented tests (`src/androidTest`), and UM campus GeoJSON and JSON assets (`src/main/assets/`) |
+| `robot/` and `.github/workflows/` | Scheduled Node.js jobs for rain warnings, leave-now alerts, and 14-day photo cleanup, along with their unit tests |
+| `firebase/` and root `firestore.*` | Firestore security rules, composite indexes, and emulator rules tests in `firebase/rules-tests/` |
+| `docs/` | Project specs, data layout, schedule, demo script, testing notes, report drafts, and the AI Usage Log |
+| `tools/` | Demo database reset script (`demo-reset/`) and the NFR1 50-device load test (`nfr1-load-test/`) |
+| `testdata/` | Route-check scenario fixtures and the Firestore seeder (`route-check/`) |
+| `ai-tests/` | AI accuracy and privacy evaluation results, such as the 30-photo face-blur test (no raw personal photos stored) |
+| `experiments/` | Early Week 1 MapLibre and OpenFreeMap hardware benchmark prototype (`map-check/`) |
 
-Each folder has a short README that says what belongs there.
+### Android app package layout (`app/src/main/java/my/edu/um/rainready/`)
 
-Jingying creates the Android Studio project **at the top of this repo**, not in a subfolder. Android Studio makes `app/` plus `settings.gradle.kts`, `build.gradle.kts`, `gradlew` and `gradle/` side by side, and they all belong at the top level next to this README.
+| Package | Responsibility |
+|---|---|
+| `ui/` (`components/`, `map/`, `theme/`) | Jetpack Compose screens, dialogs, MapLibre view, and Material 3 theme |
+| `data/` | Firestore repositories, campus asset loader, route checker, and demo storm scenario |
+| `model/` | Domain models (`Zone`, `Campus`, `RouteVerdict`), safety guidelines, and localized strings |
+| `alerts/` | FCM messaging service, WorkManager rain-warning backup, leave-now logic, staff notice popup, and topic sync |
+| `ai/` | Gemini photo category check (`AiCategoryChecker`) and App Check setup |
+| `faceblur/` | On-device ML Kit face detection and blur processor |
+| `zone/` and `risk/` | Zone colour rules (`GREEN`, `AMBER`, `RED`) and indicative flood risk scoring |
+
+## Build and test
+
+```bash
+# Android unit tests and debug APK (on Windows, use .\gradlew.bat)
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+# Robot (Node.js) unit tests
+node --test robot/rain-logic.test.js robot/leave-now.test.js robot/photo-cleanup-logic.test.js
+```
 
 ## How we work
 
-- `main` always works. Nobody pushes straight to it.
-- One small branch per task, named like `zy/report-flow`, merged by pull request after one teammate reviews it.
-- Commit small and often, under your own GitHub account.
-- **Never commit secrets** (AI keys, Firebase service keys, robot keys). They live in GitHub's hidden secrets settings.
-- Tasks live on our Trello board "rainready" (the invite link is in the team group chat), one card per task, with the owner, requirement ID and hours logged in comments.
-- Test photos, survey sheet, report drafts and video clips live in our [shared Google Drive folder](https://drive.google.com/drive/folders/1YjoNVD43q-0-KFF2gkpKoKAVgnb-UtDM?usp=drive_link).
-- Weekly 15-minute check-in.
+- `main` stays working at all times, and nobody pushes straight to it.
+- Each task goes on its own small branch (such as `zy/report-flow`) and merges by pull request after one teammate reviews it.
+- Commit small and often under your own GitHub account.
+- Never commit secrets (AI keys, Firebase service keys, or robot keys). Store them in GitHub repository secrets instead.
+- Track tasks on the Trello board "rainready" (invite link in the team group chat). Each card lists the owner, requirement ID, and hours logged in comments.
+- Keep test photos, survey sheets, report drafts, and video clips in the [shared Google Drive folder](https://drive.google.com/drive/folders/1YjoNVD43q-0-KFF2gkpKoKAVgnb-UtDM?usp=drive_link).
+- Hold a weekly 15-minute check-in.
 
 ## Deadlines
 
-- Video (10 to 15 minutes): due 12pm Sun 3 Jan 2027. We submit Sat 2 Jan.
-- Report: due 12pm Sun 10 Jan 2027. We submit Sat 9 Jan.
+- Video (10 to 15 minutes) is due 12pm Sun 3 Jan 2027. Target submission is Sat 2 Jan.
+- Report is due 12pm Sun 10 Jan 2027. Target submission is Sat 9 Jan.
