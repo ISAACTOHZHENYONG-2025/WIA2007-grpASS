@@ -1,14 +1,18 @@
 package my.edu.um.rainready.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.format.DateFormat
 import android.util.Base64
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +45,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,19 +55,30 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import my.edu.um.rainready.R
 import my.edu.um.rainready.data.AdminFeed
 import my.edu.um.rainready.data.AdminReportPhoto
@@ -112,10 +130,17 @@ fun StaffAdminScreen(
         checkingAccess = false
     }
 
+    // Pre-resolve cancel label before AlertDialog creates its own window (preserves live EN/BM).
+    val cancelLabel = stringResource(R.string.report_dialog_cancel)
     pendingConfirm?.let { dialog ->
         AlertDialog(
             onDismissRequest = { pendingConfirm = null },
-            title = { Text(dialog.title) },
+            title = {
+                Text(
+                    text = dialog.title,
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = { Text(dialog.body) },
             confirmButton = {
                 Button(
@@ -137,7 +162,7 @@ fun StaffAdminScreen(
                     onClick = { pendingConfirm = null },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (isMalay) "Batal" else "Cancel")
+                    Text(cancelLabel)
                 }
             },
         )
@@ -156,7 +181,7 @@ fun StaffAdminScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
@@ -165,15 +190,18 @@ fun StaffAdminScreen(
                     )
                 }
                 Text(
-                    text = if (isMalay) "Admin Kakitangan" else "Staff Admin",
+                    text = stringResource(R.string.staff_admin_title),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() },
                 )
             }
 
             if (checkingAccess) {
+                val loadingLabel = stringResource(R.string.staff_admin_checking_access)
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(
+                        modifier = Modifier.semantics { contentDescription = loadingLabel },
+                    )
                 }
                 return@Scaffold
             }
@@ -184,11 +212,8 @@ fun StaffAdminScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 ) {
                     Text(
-                        text = if (isMalay) {
-                            "Akses ditolak. Halaman ini hanya untuk kakitangan UM yang tersenarai dalam senarai admin."
-                        } else {
-                            "Access denied. This screen is only available to verified UM staff on the admin list."
-                        },
+                        text = stringResource(R.string.staff_admin_access_denied),
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
@@ -200,15 +225,21 @@ fun StaffAdminScreen(
             PrimaryTabRow(selectedTabIndex = tabs.indexOf(section)) {
                 tabs.forEach { tab ->
                     val label = when (tab) {
-                        AdminSection.NOTICES -> if (isMalay) "Notis" else "Notices"
-                        AdminSection.ZONES -> if (isMalay) "Zon" else "Zones"
-                        AdminSection.REPORTS -> if (isMalay) "Laporan" else "Reports"
-                        AdminSection.CLEANUP -> if (isMalay) "Bersih" else "Clean"
+                        AdminSection.NOTICES -> stringResource(R.string.tab_notices)
+                        AdminSection.ZONES -> stringResource(R.string.staff_admin_tab_zones)
+                        AdminSection.REPORTS -> stringResource(R.string.staff_admin_tab_reports)
+                        AdminSection.CLEANUP -> stringResource(R.string.staff_admin_tab_cleanup)
                     }
                     Tab(
                         selected = section == tab,
                         onClick = { section = tab },
-                        text = { Text(label) },
+                        text = {
+                            Text(
+                                text = label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }
@@ -221,7 +252,6 @@ fun StaffAdminScreen(
                 when (section) {
                     AdminSection.NOTICES -> NoticesAdminSection(
                         repository = repository,
-                        isMalay = isMalay,
                         onFeedback = ::showFeedback,
                         onRequestConfirm = { pendingConfirm = it },
                     )
@@ -233,13 +263,11 @@ fun StaffAdminScreen(
                     )
                     AdminSection.REPORTS -> ReportsModerationSection(
                         repository = repository,
-                        isMalay = isMalay,
                         onFeedback = ::showFeedback,
                         onRequestConfirm = { pendingConfirm = it },
                     )
                     AdminSection.CLEANUP -> CleanupAdminSection(
                         repository = repository,
-                        isMalay = isMalay,
                         onFeedback = ::showFeedback,
                         onRequestConfirm = { pendingConfirm = it },
                     )
@@ -254,6 +282,7 @@ private fun CompactSpinner() {
     CircularProgressIndicator(
         modifier = Modifier.size(16.dp),
         strokeWidth = 2.dp,
+        color = LocalContentColor.current,
     )
     Spacer(Modifier.width(8.dp))
 }
@@ -276,10 +305,10 @@ private fun FeedErrorCard(message: String) {
 @Composable
 private fun NoticesAdminSection(
     repository: StaffAdminRepository,
-    isMalay: Boolean,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val noticesFlow = remember(repository) { repository.observeNotices() }
     val noticesFeed by noticesFlow.collectAsState(initial = AdminFeed(emptyList()))
@@ -291,11 +320,12 @@ private fun NoticesAdminSection(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = if (isMalay) "Siarkan notis rasmi (FR4.2)" else "Post official notice (FR4.2)",
+            text = stringResource(R.string.staff_admin_notices_heading),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
@@ -303,7 +333,7 @@ private fun NoticesAdminSection(
         OutlinedTextField(
             value = textEn,
             onValueChange = { textEn = it },
-            label = { Text(if (isMalay) "Mesej Bahasa Inggeris (wajib)" else "English message (required)") },
+            label = { Text(stringResource(R.string.staff_admin_notice_en_label)) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
         )
@@ -311,16 +341,8 @@ private fun NoticesAdminSection(
         OutlinedTextField(
             value = textMs,
             onValueChange = { textMs = it },
-            label = { Text(if (isMalay) "Mesej Bahasa Melayu (pilihan)" else "Malay message (optional)") },
-            supportingText = {
-                Text(
-                    if (isMalay) {
-                        "Jika dibiarkan kosong, teks Bahasa Inggeris akan dipaparkan."
-                    } else {
-                        "If left blank, English is shown."
-                    },
-                )
-            },
+            label = { Text(stringResource(R.string.staff_admin_notice_ms_label)) },
+            supportingText = { Text(stringResource(R.string.staff_admin_notice_ms_help)) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
         )
@@ -334,10 +356,10 @@ private fun NoticesAdminSection(
                     res.onSuccess {
                         textEn = ""
                         textMs = ""
-                        onFeedback(if (isMalay) "Notis rasmi disiarkan." else "Official notice posted.")
+                        onFeedback(context.getString(R.string.staff_admin_notice_posted))
                     }.onFailure {
                         onFeedback(
-                            it.message ?: if (isMalay) "Gagal menyiarkan notis." else "Failed to post notice.",
+                            it.message ?: context.getString(R.string.staff_admin_notice_post_failed),
                         )
                     }
                 }
@@ -348,35 +370,38 @@ private fun NoticesAdminSection(
                 .heightIn(min = 48.dp),
         ) {
             if (busyKey == "post") CompactSpinner()
-            Text(if (isMalay) "Siarkan notis" else "Post notice")
+            Text(stringResource(R.string.staff_admin_notice_post_button))
         }
 
         HorizontalDivider()
 
         Text(
-            text = if (isMalay) "Notis terkini (${notices.size})" else "Recent notices (${notices.size})",
+            text = stringResource(R.string.staff_admin_notices_recent, notices.size),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
 
         noticesFeed.error?.let { FeedErrorCard(it) }
 
+        if (noticesFeed.error == null && notices.isEmpty()) {
+            Text(
+                text = stringResource(R.string.notices_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         notices.forEach { notice ->
             NoticeAdminCard(
                 notice = notice,
-                isMalay = isMalay,
                 isDeleting = busyKey == "del:${notice.noticeId}",
                 enabled = busyKey == null,
                 onDelete = {
                     onRequestConfirm(
                         PendingConfirmation(
-                            title = if (isMalay) "Padam notis?" else "Delete notice?",
-                            body = if (isMalay) {
-                                "Notis ini akan dipadamkan daripada tab Notis semua pengguna."
-                            } else {
-                                "This notice will be removed from the Notices tab for all users."
-                            },
-                            confirmLabel = if (isMalay) "Padam" else "Delete",
+                            title = context.getString(R.string.staff_admin_notice_delete_title),
+                            body = context.getString(R.string.staff_admin_notice_delete_body),
+                            confirmLabel = context.getString(R.string.delete_report_confirm),
                             onConfirm = {
                                 scope.launch {
                                     busyKey = "del:${notice.noticeId}"
@@ -384,9 +409,9 @@ private fun NoticesAdminSection(
                                     busyKey = null
                                     onFeedback(
                                         res.fold(
-                                            onSuccess = { if (isMalay) "Notis dipadam." else "Notice deleted." },
+                                            onSuccess = { context.getString(R.string.staff_admin_notice_deleted) },
                                             onFailure = {
-                                                it.message ?: if (isMalay) "Gagal memadam notis." else "Failed to delete notice."
+                                                it.message ?: context.getString(R.string.staff_admin_notice_delete_failed)
                                             },
                                         ),
                                     )
@@ -403,7 +428,6 @@ private fun NoticesAdminSection(
 @Composable
 private fun NoticeAdminCard(
     notice: OfficialNotice,
-    isMalay: Boolean,
     isDeleting: Boolean,
     enabled: Boolean,
     onDelete: () -> Unit,
@@ -411,13 +435,13 @@ private fun NoticeAdminCard(
     val context = LocalContext.current
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(notice.textEn, style = MaterialTheme.typography.bodyLarge)
             if (notice.textMs.isNotBlank()) {
                 Text(
-                    "BM: ${notice.textMs}",
+                    stringResource(R.string.staff_admin_notice_bm_prefix, notice.textMs),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -442,7 +466,7 @@ private fun NoticeAdminCard(
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     if (isDeleting) CompactSpinner()
-                    Text(if (isMalay) "Padam" else "Delete")
+                    Text(stringResource(R.string.delete_report_confirm))
                 }
             }
         }
@@ -470,36 +494,124 @@ private fun ZoneOverrideAdminSection(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = if (isMalay) "Tindih status zon kakitangan (FR2.2)" else "Staff zone override (FR2.2)",
+            text = stringResource(R.string.staff_admin_zones_heading),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = if (isMalay) {
-                "Mengatasi warna peta dan semakan laluan serta-merta (maksimum 12 jam)."
-            } else {
-                "Overrides the live map and route-check colour immediately (max 12 hours)."
-            },
+            text = stringResource(R.string.staff_admin_zones_description),
             style = MaterialTheme.typography.bodyMedium,
         )
 
         overridesFeed.error?.let { FeedErrorCard(it) }
+
+        val nowMillis = System.currentTimeMillis()
+        val activeOverrides = (1..10).map { "Z$it" }.mapNotNull { zoneId ->
+            val info = overrides[zoneId] ?: return@mapNotNull null
+            val isActive = info.staffOverride.isNotBlank() &&
+                (info.staffOverrideUntilMillis == null || info.staffOverrideUntilMillis > nowMillis)
+            if (!isActive) return@mapNotNull null
+            val status = zoneStatusOf(info.staffOverride) ?: return@mapNotNull null
+            Triple(zoneId, status, info.staffOverrideUntilMillis)
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.staff_admin_active_overrides_heading, activeOverrides.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (activeOverrides.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.staff_admin_active_overrides_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    activeOverrides.forEach { (zoneId, status, untilMillis) ->
+                        val entryTitle = zoneLabels[zoneId]?.let {
+                            "$zoneId — ${LocalizedZoneText.zoneLabel(zoneId, it, isMalay)}"
+                        } ?: zoneId
+                        val untilStr = untilMillis?.let {
+                            DateFormat.getTimeFormat(context).format(Date(it))
+                        }
+                        val untilText = if (untilStr != null) {
+                            stringResource(R.string.staff_admin_override_until, untilStr)
+                        } else {
+                            stringResource(R.string.staff_admin_override_active)
+                        }
+                        val isSelected = selectedZone == zoneId
+                        val rowBg = if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        }
+                        val rowFg = if (isSelected) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(rowBg)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = stringResource(R.string.staff_admin_select_zone, zoneId),
+                                    onClick = { selectedZone = zoneId },
+                                )
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .semantics(mergeDescendants = true) {},
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = entryTitle,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = rowFg,
+                                )
+                                Text(
+                                    text = untilText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            ZoneBadge(status)
+                        }
+                    }
+                }
+            }
+        }
 
         val zoneTitle = zoneLabels[selectedZone]?.let {
             "$selectedZone — ${LocalizedZoneText.zoneLabel(selectedZone, it, isMalay)}"
         } ?: selectedZone
         val activeOverride = overrides[selectedZone]
         val activeStatus = activeOverride
-            ?.takeIf { it.staffOverride.isNotBlank() && (it.staffOverrideUntilMillis == null || it.staffOverrideUntilMillis > System.currentTimeMillis()) }
+            ?.takeIf { it.staffOverride.isNotBlank() && (it.staffOverrideUntilMillis == null || it.staffOverrideUntilMillis > nowMillis) }
             ?.let { zoneStatusOf(it.staffOverride) }
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(zoneTitle, style = MaterialTheme.typography.titleSmall)
@@ -514,17 +626,18 @@ private fun ZoneOverrideAdminSection(
                         }
                         Text(
                             text = if (untilStr != null) {
-                                if (isMalay) "Aktif sehingga $untilStr" else "Active until $untilStr"
+                                stringResource(R.string.staff_admin_override_active_until, untilStr)
                             } else {
-                                if (isMalay) "Tindihan aktif" else "Override active"
+                                stringResource(R.string.staff_admin_override_active)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 } else {
                     Text(
-                        text = if (isMalay) "Tiada tindihan kakitangan aktif." else "No active staff override.",
+                        text = stringResource(R.string.staff_admin_override_none),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -532,6 +645,11 @@ private fun ZoneOverrideAdminSection(
             }
         }
 
+        Text(
+            text = stringResource(R.string.staff_admin_zones_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -546,14 +664,19 @@ private fun ZoneOverrideAdminSection(
             }
         }
 
+        Text(
+            text = stringResource(R.string.staff_admin_status_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val statusChoices = listOf(
-                Triple("red", ZoneStatus.FLOODED, if (isMalay) "Banjir" else "Flooded"),
-                Triple("yellow", ZoneStatus.CAUTION, if (isMalay) "Berhati-hati" else "Caution"),
-                Triple("green", ZoneStatus.CLEAR, if (isMalay) "Selamat" else "Clear"),
+                Triple("red", ZoneStatus.FLOODED, stringResource(R.string.zone_flooded)),
+                Triple("yellow", ZoneStatus.CAUTION, stringResource(R.string.zone_caution)),
+                Triple("green", ZoneStatus.CLEAR, stringResource(R.string.zone_clear)),
             )
             statusChoices.forEach { (value, status, label) ->
                 FilterChip(
@@ -566,26 +689,29 @@ private fun ZoneOverrideAdminSection(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.staff_admin_duration_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             listOf(2, 6, 12).forEach { hrs ->
                 FilterChip(
                     selected = durationHours == hrs,
                     onClick = { durationHours = hrs },
-                    label = { Text(if (isMalay) "$hrs jam" else "${hrs}h") },
+                    label = { Text(stringResource(R.string.staff_admin_duration_hours, hrs)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
         }
 
-        val selectedLabelMs = when (selectedColour) {
-            "red" -> "Banjir"
-            "yellow" -> "Berhati-hati"
-            else -> "Selamat"
-        }
-        val selectedLabelEn = when (selectedColour) {
-            "red" -> "Flooded"
-            "yellow" -> "Caution"
-            else -> "Clear"
+        val selectedStatusLabel = when (selectedColour) {
+            "red" -> stringResource(R.string.zone_flooded)
+            "yellow" -> stringResource(R.string.zone_caution)
+            else -> stringResource(R.string.zone_clear)
         }
 
         Row(
@@ -601,14 +727,15 @@ private fun ZoneOverrideAdminSection(
                         onFeedback(
                             res.fold(
                                 onSuccess = {
-                                    if (isMalay) {
-                                        "$selectedZone ditetapkan kepada $selectedLabelMs selama $durationHours jam."
-                                    } else {
-                                        "$selectedZone set to $selectedLabelEn for ${durationHours}h."
-                                    }
+                                    context.getString(
+                                        R.string.staff_admin_override_set_success,
+                                        selectedZone,
+                                        selectedStatusLabel,
+                                        durationHours,
+                                    )
                                 },
                                 onFailure = {
-                                    it.message ?: if (isMalay) "Tindihan gagal." else "Override failed."
+                                    it.message ?: context.getString(R.string.staff_admin_override_set_failed)
                                 },
                             ),
                         )
@@ -620,7 +747,7 @@ private fun ZoneOverrideAdminSection(
                     .heightIn(min = 48.dp),
             ) {
                 if (busyKey == "set") CompactSpinner()
-                Text(if (isMalay) "Tetapkan" else "Set override")
+                Text(stringResource(R.string.staff_admin_override_set_button))
             }
             OutlinedButton(
                 onClick = {
@@ -631,14 +758,10 @@ private fun ZoneOverrideAdminSection(
                         onFeedback(
                             res.fold(
                                 onSuccess = {
-                                    if (isMalay) {
-                                        "Tindihan $selectedZone dikosongkan."
-                                    } else {
-                                        "$selectedZone override cleared."
-                                    }
+                                    context.getString(R.string.staff_admin_override_clear_success, selectedZone)
                                 },
                                 onFailure = {
-                                    it.message ?: if (isMalay) "Gagal mengosongkan." else "Clear failed."
+                                    it.message ?: context.getString(R.string.staff_admin_override_clear_failed)
                                 },
                             ),
                         )
@@ -650,16 +773,16 @@ private fun ZoneOverrideAdminSection(
                     .heightIn(min = 48.dp),
             ) {
                 if (busyKey == "clear") CompactSpinner()
-                Text(if (isMalay) "Kosongkan" else "Clear override")
+                Text(stringResource(R.string.staff_admin_override_clear_button))
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReportsModerationSection(
     repository: StaffAdminRepository,
-    isMalay: Boolean,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
@@ -672,22 +795,26 @@ private fun ReportsModerationSection(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Text(
-                text = if (isMalay) "Semakan laporan & foto (FR3.2, FR3.3)" else "Reports & flagged photos (FR3.2, FR3.3)",
+                text = stringResource(R.string.staff_admin_reports_heading),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 FilterChip(
                     selected = !onlyFlagged,
                     onClick = { onlyFlagged = false },
-                    label = { Text(if (isMalay) "Semua (${reports.size})" else "All (${reports.size})") },
+                    label = { Text(stringResource(R.string.staff_admin_filter_all, reports.size)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
                 FilterChip(
@@ -695,7 +822,7 @@ private fun ReportsModerationSection(
                     onClick = { onlyFlagged = true },
                     label = {
                         val flaggedCount = reports.count { it.flagCount > 0 }
-                        Text(if (isMalay) "Dibenderakan ($flaggedCount)" else "Flagged ($flaggedCount)")
+                        Text(stringResource(R.string.staff_admin_filter_flagged, flaggedCount))
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
@@ -709,7 +836,7 @@ private fun ReportsModerationSection(
         if (reportsFeed.error == null && filtered.isEmpty()) {
             item {
                 Text(
-                    text = if (isMalay) "Tiada laporan untuk disemak." else "No reports to review.",
+                    text = stringResource(R.string.staff_admin_reports_empty),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -719,7 +846,6 @@ private fun ReportsModerationSection(
             ReportModerationCard(
                 report = report,
                 repository = repository,
-                isMalay = isMalay,
                 onFeedback = onFeedback,
                 onRequestConfirm = onRequestConfirm,
             )
@@ -732,31 +858,41 @@ private fun ReportsModerationSection(
 private fun ReportModerationCard(
     report: AdminReportSummary,
     repository: StaffAdminRepository,
-    isMalay: Boolean,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var photos by remember(report.reportId) { mutableStateOf<List<AdminReportPhoto>?>(null) }
     var busyAction by remember(report.reportId) { mutableStateOf<String?>(null) }
+    var lightboxPhoto by remember(report.reportId) { mutableStateOf<Pair<String, Bitmap>?>(null) }
+
+    lightboxPhoto?.let { (photoId, bitmap) ->
+        PhotoLightboxDialog(
+            photoId = photoId,
+            zoneId = report.zoneId,
+            bitmap = bitmap,
+            onDismiss = { lightboxPhoto = null },
+        )
+    }
 
     val statusText = when (report.status) {
-        "confirmed" -> if (isMalay) "Disahkan" else "confirmed"
-        "fixed" -> if (isMalay) "Selesai" else "fixed"
-        else -> if (isMalay) "Belum disahkan" else "unconfirmed"
+        "confirmed" -> stringResource(R.string.staff_admin_status_confirmed)
+        "fixed" -> stringResource(R.string.staff_admin_status_fixed)
+        else -> stringResource(R.string.staff_admin_status_unconfirmed)
     }
 
     val categoryText = when (report.category.trim().lowercase()) {
-        "flood" -> if (isMalay) "Banjir" else "Flood"
-        "fallen_tree", "fallen tree" -> if (isMalay) "Pokok tumbang" else "Fallen tree"
-        "blocked_drain", "blocked drain" -> if (isMalay) "Longkang tersumbat" else "Blocked drain"
+        "flood" -> stringResource(R.string.category_flood)
+        "fallen_tree", "fallen tree" -> stringResource(R.string.category_fallen_tree)
+        "blocked_drain", "blocked drain" -> stringResource(R.string.category_blocked_drain)
         else -> report.category
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = "${report.zoneId} · $categoryText · $statusText",
@@ -766,17 +902,19 @@ private fun ReportModerationCard(
                 Text(report.note, style = MaterialTheme.typography.bodyMedium)
             }
             val hiddenSuffix = if (report.flagCount >= 3) {
-                if (isMalay) " (DISEMBUNYIKAN)" else " (HIDDEN)"
+                " ${stringResource(R.string.staff_admin_flags_hidden_suffix)}"
             } else {
                 ""
             }
             val displayedPhotoCount = photos?.size ?: report.photoCount
             Text(
-                text = if (isMalay) {
-                    "Pengesahan: ${report.confirmCount} · Foto: $displayedPhotoCount · Bendera: ${report.flagCount}$hiddenSuffix"
-                } else {
-                    "Confirmations: ${report.confirmCount} · Photos: $displayedPhotoCount · Flags: ${report.flagCount}$hiddenSuffix"
-                },
+                text = stringResource(
+                    R.string.staff_admin_report_stats,
+                    report.confirmCount,
+                    displayedPhotoCount,
+                    report.flagCount,
+                    hiddenSuffix,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (report.flagCount >= 3) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -795,10 +933,10 @@ private fun ReportModerationCard(
                                 onFeedback(
                                     res.fold(
                                         onSuccess = {
-                                            if (isMalay) "Laporan ${report.reportId} disahkan." else "Confirmed ${report.reportId}."
+                                            context.getString(R.string.staff_admin_confirm_success, report.reportId)
                                         },
                                         onFailure = {
-                                            it.message ?: if (isMalay) "Pengesahan gagal." else "Confirm failed."
+                                            it.message ?: context.getString(R.string.staff_admin_confirm_failed)
                                         },
                                     ),
                                 )
@@ -808,7 +946,7 @@ private fun ReportModerationCard(
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         if (busyAction == "confirm") CompactSpinner()
-                        Text(if (isMalay) "Sahkan" else "Confirm")
+                        Text(stringResource(R.string.staff_admin_confirm_button))
                     }
                 }
                 if (report.status != "fixed") {
@@ -821,10 +959,10 @@ private fun ReportModerationCard(
                                 onFeedback(
                                     res.fold(
                                         onSuccess = {
-                                            if (isMalay) "Laporan ${report.reportId} ditanda selesai." else "Marked ${report.reportId} fixed."
+                                            context.getString(R.string.staff_admin_mark_fixed_success, report.reportId)
                                         },
                                         onFailure = {
-                                            it.message ?: if (isMalay) "Gagal menanda selesai." else "Mark fixed failed."
+                                            it.message ?: context.getString(R.string.staff_admin_mark_fixed_failed)
                                         },
                                     ),
                                 )
@@ -834,7 +972,7 @@ private fun ReportModerationCard(
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         if (busyAction == "fix") CompactSpinner()
-                        Text(if (isMalay) "Tanda selesai" else "Mark fixed")
+                        Text(stringResource(R.string.staff_admin_mark_fixed_button))
                     }
                 }
                 if (report.flagCount > 0) {
@@ -847,10 +985,10 @@ private fun ReportModerationCard(
                                 onFeedback(
                                     res.fold(
                                         onSuccess = {
-                                            if (isMalay) "Bendera ${report.reportId} dipadam." else "Cleared flags on ${report.reportId}."
+                                            context.getString(R.string.staff_admin_clear_flags_success, report.reportId)
                                         },
                                         onFailure = {
-                                            it.message ?: if (isMalay) "Gagal memadam bendera." else "Clear flags failed."
+                                            it.message ?: context.getString(R.string.staff_admin_clear_flags_failed)
                                         },
                                     ),
                                 )
@@ -860,7 +998,7 @@ private fun ReportModerationCard(
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         if (busyAction == "flags") CompactSpinner()
-                        Text(if (isMalay) "Padam bendera" else "Clear flags")
+                        Text(stringResource(R.string.staff_admin_clear_flags_button))
                     }
                 }
                 TextButton(
@@ -872,7 +1010,7 @@ private fun ReportModerationCard(
                             res.onSuccess { photos = it }
                                 .onFailure {
                                     onFeedback(
-                                        it.message ?: if (isMalay) "Gagal memuat foto." else "Could not load photos.",
+                                        it.message ?: context.getString(R.string.staff_admin_load_photos_failed),
                                     )
                                 }
                         }
@@ -881,19 +1019,15 @@ private fun ReportModerationCard(
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     if (busyAction == "photos") CompactSpinner()
-                    Text(if (isMalay) "Lihat foto" else "View photos")
+                    Text(stringResource(R.string.staff_admin_view_photos_button))
                 }
                 TextButton(
                     onClick = {
                         onRequestConfirm(
                             PendingConfirmation(
-                                title = if (isMalay) "Padam laporan?" else "Delete report?",
-                                body = if (isMalay) {
-                                    "Laporan ${report.reportId} beserta semua foto dan pengesahan akan dipadamkan secara kekal."
-                                } else {
-                                    "Report ${report.reportId} and all of its photos and confirmations will be permanently deleted."
-                                },
-                                confirmLabel = if (isMalay) "Padam laporan" else "Delete report",
+                                title = context.getString(R.string.staff_admin_delete_report_title),
+                                body = context.getString(R.string.staff_admin_delete_report_body, report.reportId),
+                                confirmLabel = context.getString(R.string.staff_admin_delete_report_button),
                                 onConfirm = {
                                     scope.launch {
                                         busyAction = "delete"
@@ -902,10 +1036,10 @@ private fun ReportModerationCard(
                                         onFeedback(
                                             res.fold(
                                                 onSuccess = {
-                                                    if (isMalay) "Laporan ${report.reportId} dipadam." else "Deleted report ${report.reportId}."
+                                                    context.getString(R.string.staff_admin_delete_report_success, report.reportId)
                                                 },
                                                 onFailure = {
-                                                    it.message ?: if (isMalay) "Gagal memadam laporan." else "Delete failed."
+                                                    it.message ?: context.getString(R.string.staff_admin_delete_report_failed)
                                                 },
                                             ),
                                         )
@@ -919,49 +1053,35 @@ private fun ReportModerationCard(
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     if (busyAction == "delete") CompactSpinner()
-                    Text(if (isMalay) "Padam laporan" else "Delete report")
+                    Text(stringResource(R.string.staff_admin_delete_report_button))
                 }
             }
 
             photos?.let { list ->
                 if (list.isEmpty()) {
                     Text(
-                        text = if (isMalay) "Tiada foto disimpan." else "No photos stored.",
+                        text = stringResource(R.string.staff_admin_no_photos),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
                     list.forEach { photo ->
-                        val bitmap = remember(photo.imageBase64) {
-                            runCatching {
-                                val bytes = Base64.decode(photo.imageBase64, Base64.DEFAULT)
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            }.getOrNull()
-                        }
                         Spacer(Modifier.height(4.dp))
-                        if (bitmap != null) {
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = if (isMalay) {
-                                    "Foto laporan ${photo.photoId} untuk ${report.zoneId}"
-                                } else {
-                                    "Report photo ${photo.photoId} for ${report.zoneId}"
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(160.dp),
-                            )
-                        }
+                        ModerationPhotoPreview(
+                            photo = photo,
+                            zoneId = report.zoneId,
+                            onOpenLightbox = { bitmap -> lightboxPhoto = photo.photoId to bitmap },
+                        )
                         OutlinedButton(
                             onClick = {
                                 onRequestConfirm(
                                     PendingConfirmation(
-                                        title = if (isMalay) "Padam foto?" else "Delete photo?",
-                                        body = if (isMalay) {
-                                            "Foto ${photo.photoId} daripada laporan ${report.reportId} akan dipadamkan secara kekal."
-                                        } else {
-                                            "Photo ${photo.photoId} on report ${report.reportId} will be permanently deleted."
-                                        },
-                                        confirmLabel = if (isMalay) "Padam foto" else "Delete photo",
+                                        title = context.getString(R.string.staff_admin_delete_photo_title),
+                                        body = context.getString(
+                                            R.string.staff_admin_delete_photo_body,
+                                            photo.photoId,
+                                            report.reportId,
+                                        ),
+                                        confirmLabel = context.getString(R.string.staff_admin_delete_photo_confirm),
                                         onConfirm = {
                                             scope.launch {
                                                 busyAction = "photo:${photo.photoId}"
@@ -970,11 +1090,14 @@ private fun ReportModerationCard(
                                                 res.onSuccess {
                                                     photos = photos?.filterNot { it.photoId == photo.photoId }
                                                     onFeedback(
-                                                        if (isMalay) "Foto ${photo.photoId} dipadam." else "Deleted photo ${photo.photoId}.",
+                                                        context.getString(
+                                                            R.string.staff_admin_delete_photo_success,
+                                                            photo.photoId,
+                                                        ),
                                                     )
                                                 }.onFailure {
                                                     onFeedback(
-                                                        it.message ?: if (isMalay) "Gagal memadam foto." else "Delete photo failed.",
+                                                        it.message ?: context.getString(R.string.staff_admin_delete_photo_failed),
                                                     )
                                                 }
                                             }
@@ -987,7 +1110,7 @@ private fun ReportModerationCard(
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             if (busyAction == "photo:${photo.photoId}") CompactSpinner()
-                            Text(if (isMalay) "Padam foto ${photo.photoId}" else "Delete photo ${photo.photoId}")
+                            Text(stringResource(R.string.staff_admin_delete_photo_button, photo.photoId))
                         }
                     }
                 }
@@ -996,46 +1119,166 @@ private fun ReportModerationCard(
     }
 }
 
+private sealed interface DecodedPhotoState {
+    data object Loading : DecodedPhotoState
+    data class Ready(val bitmap: Bitmap) : DecodedPhotoState
+    data object Failed : DecodedPhotoState
+}
+
+@Composable
+private fun ModerationPhotoPreview(
+    photo: AdminReportPhoto,
+    zoneId: String,
+    onOpenLightbox: (Bitmap) -> Unit,
+) {
+    val decodedState by produceState<DecodedPhotoState>(
+        initialValue = DecodedPhotoState.Loading,
+        key1 = photo.imageBase64,
+    ) {
+        value = DecodedPhotoState.Loading
+        val bitmap = withContext(Dispatchers.Default) {
+            runCatching {
+                val bytes = Base64.decode(photo.imageBase64, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }.getOrNull()
+        }
+        value = if (bitmap != null) DecodedPhotoState.Ready(bitmap) else DecodedPhotoState.Failed
+    }
+
+    val description = stringResource(R.string.staff_admin_photo_desc, photo.photoId, zoneId)
+    val openLabel = stringResource(R.string.staff_admin_photo_open_fullscreen)
+
+    when (val state = decodedState) {
+        DecodedPhotoState.Loading -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp,
+                )
+            }
+        }
+        is DecodedPhotoState.Ready -> {
+            Image(
+                bitmap = state.bitmap.asImageBitmap(),
+                contentDescription = description,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = openLabel,
+                        onClick = { onOpenLightbox(state.bitmap) },
+                    ),
+            )
+        }
+        DecodedPhotoState.Failed -> Unit
+    }
+}
+
+@Composable
+private fun PhotoLightboxDialog(
+    photoId: String,
+    zoneId: String,
+    bitmap: Bitmap,
+    onDismiss: () -> Unit,
+) {
+    // Pre-resolve strings before Dialog creates its own window (preserves live EN/BM).
+    val titleText = stringResource(R.string.staff_admin_photo_lightbox_title, photoId, zoneId)
+    val closeLabel = stringResource(R.string.close)
+    val imageDescription = stringResource(R.string.staff_admin_photo_desc, photoId, zoneId)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Black.copy(alpha = 0.94f),
+            contentColor = Color.White,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() },
+                    )
+                    TextButton(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(closeLabel)
+                    }
+                }
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = imageDescription,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun CleanupAdminSection(
     repository: StaffAdminRepository,
-    isMalay: Boolean,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cleaning by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = if (isMalay) "Pembersihan foto 14 hari (FR3.3)" else "14-day photo cleanup (FR3.3)",
+            text = stringResource(R.string.staff_admin_cleanup_heading),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = if (isMalay) {
-                "Memadam foto daripada laporan yang selesai lebih 14 hari lalu (atau dicipta > 14 hari lalu) dan menyimpan rekod tanpa nama dalam stats."
-            } else {
-                "Removes photos from reports fixed over 14 days ago (or created over 14 days ago if never fixed) and keeps an anonymous summary in stats."
-            },
+            text = stringResource(R.string.staff_admin_cleanup_description),
             style = MaterialTheme.typography.bodyMedium,
         )
         Button(
             onClick = {
                 onRequestConfirm(
                     PendingConfirmation(
-                        title = if (isMalay) "Jalankan pembersihan foto?" else "Run 14-day photo cleanup?",
-                        body = if (isMalay) {
-                            "Semua foto laporan yang melebihi 14 hari akan dipadamkan secara kekal dan diringkaskan dalam stats."
-                        } else {
-                            "All photos older than 14 days will be permanently deleted and summarised in stats."
-                        },
-                        confirmLabel = if (isMalay) "Bersihkan sekarang" else "Clean now",
+                        title = context.getString(R.string.staff_admin_cleanup_dialog_title),
+                        body = context.getString(R.string.staff_admin_cleanup_dialog_body),
+                        confirmLabel = context.getString(R.string.staff_admin_cleanup_button),
                         onConfirm = {
                             scope.launch {
                                 cleaning = true
@@ -1044,14 +1287,14 @@ private fun CleanupAdminSection(
                                 onFeedback(
                                     result.fold(
                                         onSuccess = { summary ->
-                                            if (isMalay) {
-                                                "Pembersihan selesai: ${summary.photosDeleted} foto dipadam daripada ${summary.reportsCleaned} laporan lama."
-                                            } else {
-                                                "Cleanup complete: deleted ${summary.photosDeleted} photo(s) from ${summary.reportsCleaned} old report(s)."
-                                            }
+                                            context.getString(
+                                                R.string.staff_admin_cleanup_success,
+                                                summary.photosDeleted,
+                                                summary.reportsCleaned,
+                                            )
                                         },
                                         onFailure = {
-                                            it.message ?: if (isMalay) "Pembersihan gagal." else "Cleanup failed."
+                                            it.message ?: context.getString(R.string.staff_admin_cleanup_failed)
                                         },
                                     ),
                                 )
@@ -1070,7 +1313,7 @@ private fun CleanupAdminSection(
                 .heightIn(min = 48.dp),
         ) {
             if (cleaning) CompactSpinner()
-            Text(if (isMalay) "Bersihkan sekarang" else "Clean now")
+            Text(stringResource(R.string.staff_admin_cleanup_button))
         }
     }
 }

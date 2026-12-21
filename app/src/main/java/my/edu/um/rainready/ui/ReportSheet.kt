@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -21,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import my.edu.um.rainready.R
@@ -48,17 +53,34 @@ fun ReportSheet(
         )
     }
 
+    // Capture the localized context/resources from RainReadyApp before ModalBottomSheet creates its own window.
+    val localizedContext = LocalContext.current
+    val localizedConfig = LocalConfiguration.current
+    val localizedResources = LocalResources.current
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        when (val now = load) {
-            ReportLoad.Loading -> SheetMessage(stringResource(R.string.report_sheet_loading), busy = true)
-            ReportLoad.Gone -> SheetMessage(stringResource(R.string.report_sheet_gone))
-            ReportLoad.Failed -> SheetMessage(stringResource(R.string.report_sheet_failed)) {
-                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.report_sheet_retry)) }
+        CompositionLocalProvider(
+            LocalContext provides localizedContext,
+            LocalConfiguration provides localizedConfig,
+            LocalResources provides localizedResources,
+        ) {
+            when (val now = load) {
+                ReportLoad.Loading -> SheetMessage(stringResource(R.string.report_sheet_loading), busy = true)
+                ReportLoad.Gone -> SheetMessage(stringResource(R.string.report_sheet_gone))
+                ReportLoad.Failed -> SheetMessage(stringResource(R.string.report_sheet_failed)) {
+                    TextButton(
+                        onClick = { attempt++ },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.report_sheet_retry)) }
+                }
+                is ReportLoad.Loaded -> ReportDetailConfirmationCard(
+                    report = now.report,
+                    onDeleted = onDismiss,
+                )
             }
-            is ReportLoad.Loaded -> ReportDetailConfirmationCard(report = now.report)
         }
     }
 }

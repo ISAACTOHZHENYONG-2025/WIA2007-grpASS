@@ -17,6 +17,7 @@
     <string name="map_indicative_note">Kuning kerana hujan: skor risiko banjir indikatif, bukan laporan yang disahkan</string>
 
     <!-- Home -->
+    <string name="home_loading">Memuatkan keadaan kampus…</string>
     <string name="home_route_title">Bolehkah saya pergi ke kelas?</string>
     <string name="home_route_body">Pilih bangunan yang ingin anda tuju. Kami menyemak setiap laluan berdasarkan laporan terkini.</string>
     <string name="home_choose_building">Pilih bangunan</string>
@@ -25,6 +26,11 @@
     <string name="home_colour_legend">Apakah maksud warna?</string>
     <string name="home_official_notice">Notis rasmi</string>
     <string name="home_view_all_notices">Lihat semua</string>
+
+    <!-- Notices -->
+    <string name="notices_loading">Memuatkan notis…</string>
+    <string name="notices_empty_title">Tiada notis rasmi</string>
+    <string name="notices_empty_body">Tiada notis rasmi kakitangan buat masa ini.</string>
 
     <plurals name="banner_flooded_title">
         <item quantity="other">Banjir dilaporkan di %d zon</item>
@@ -65,6 +71,7 @@
     <!-- Semakan laluan (FR2.3). Draf: Isaac dan Chen Xi meluluskan teks akhir. -->
     <string name="language_code">ms</string>
     <string name="route_search">Cari bangunan</string>
+    <string name="route_search_clear">Kosongkan</string>
     <string name="route_from_location">Dari lokasi anda, berhampiran %s</string>
     <string name="route_from_building">Dari %s</string>
     <string name="route_change_start">Tukar</string>
@@ -96,7 +103,12 @@
     <string name="category_blocked_drain">Longkang tersumbat</string>
     <string name="route_show_on_map">Tunjuk di peta</string>
     <string name="route_check_another">Semak yang lain</string>
+    <string name="route_swap">Tukar arah</string>
+    <string name="route_recent_trips">Laluan terkini</string>
+    <!-- %1$s = bangunan mula, %2$s = bangunan destinasi -->
+    <string name="route_recent_trip">%1$s → %2$s</string>
     <string name="route_disclaimer">Semakan laluan menggunakan laporan pelajar dan notis kakitangan UM. Sentiasa ikut arahan rasmi pada hari tersebut.</string>
+    <string name="route_go_offroute_red">Kawasan merah sedang banjir, tetapi laluan biasa anda tidak melaluinya.</string>
     <string name="map_route_to">Laluan ke %s</string>
     <string name="map_route_clear">Kosongkan laluan</string>
     <!-- %1$s = what was reported, %2$d = people, %3$s = zone name -->
@@ -210,6 +222,93 @@
     <string name="demo_storm_section_title">Kawalan demo (Debug)</string>
     <string name="demo_storm_switch_label">Simulasi ribut (Demo)</string>
     <string name="demo_storm_switch_help">Memainkan senario ribut demo berlabel pada Utama, Peta, dan Semak Laluan tanpa mengubah data langsung Firestore.</string>
+
+    <!-- Admin Kakitangan (FR1.3, FR2.2, FR3.2, FR3.3, FR4.2) -->
+    <string name="staff_admin_title">Admin Kakitangan</string>
+    <string name="staff_admin_checking_access">Menyemak akses kakitangan…</string>
+    <string name="staff_admin_access_denied">Akses ditolak. Halaman ini hanya untuk kakitangan UM yang tersenarai dalam senarai admin.</string>
+    <string name="staff_admin_tab_zones">Zon</string>
+    <string name="staff_admin_tab_reports">Laporan</string>
+    <string name="staff_admin_tab_cleanup">Bersih</string>
+
+    <string name="staff_admin_notices_heading">Siarkan notis rasmi (FR4.2)</string>
+    <string name="staff_admin_notice_en_label">Mesej Bahasa Inggeris (wajib)</string>
+    <string name="staff_admin_notice_ms_label">Mesej Bahasa Melayu (pilihan)</string>
+    <string name="staff_admin_notice_ms_help">Jika dibiarkan kosong, teks Bahasa Inggeris akan dipaparkan.</string>
+    <string name="staff_admin_notice_post_button">Siarkan notis</string>
+    <string name="staff_admin_notice_posted">Notis rasmi disiarkan.</string>
+    <string name="staff_admin_notice_post_failed">Gagal menyiarkan notis.</string>
+    <string name="staff_admin_notices_recent">Notis terkini (%d)</string>
+    <string name="staff_admin_notice_bm_prefix">BM: %s</string>
+    <string name="staff_admin_notice_delete_title">Padam notis?</string>
+    <string name="staff_admin_notice_delete_body">Notis ini akan dipadamkan daripada tab Notis semua pengguna.</string>
+    <string name="staff_admin_notice_deleted">Notis dipadam.</string>
+    <string name="staff_admin_notice_delete_failed">Gagal memadam notis.</string>
+
+    <string name="staff_admin_zones_heading">Tindih status zon kakitangan (FR2.2)</string>
+    <string name="staff_admin_zones_description">Mengatasi warna peta dan semakan laluan serta-merta (maksimum 12 jam).</string>
+    <string name="staff_admin_active_overrides_heading">Tindihan aktif (%d)</string>
+    <string name="staff_admin_active_overrides_empty">Tiada tindihan aktif buat masa ini.</string>
+    <string name="staff_admin_override_until">Sehingga %s</string>
+    <string name="staff_admin_override_active_until">Aktif sehingga %s</string>
+    <string name="staff_admin_override_active">Tindihan aktif</string>
+    <string name="staff_admin_override_none">Tiada tindihan kakitangan aktif.</string>
+    <string name="staff_admin_select_zone">Pilih %s</string>
+    <string name="staff_admin_zones_label">Zon</string>
+    <string name="staff_admin_status_label">Status</string>
+    <string name="staff_admin_duration_label">Tempoh</string>
+    <string name="staff_admin_duration_hours">%d jam</string>
+    <string name="staff_admin_override_set_button">Tetapkan</string>
+    <string name="staff_admin_override_set_success">%1$s ditetapkan kepada %2$s selama %3$d jam.</string>
+    <string name="staff_admin_override_set_failed">Tindihan gagal.</string>
+    <string name="staff_admin_override_clear_button">Kosongkan</string>
+    <string name="staff_admin_override_clear_success">Tindihan %s dikosongkan.</string>
+    <string name="staff_admin_override_clear_failed">Gagal mengosongkan.</string>
+
+    <string name="staff_admin_reports_heading">Semakan laporan &amp; foto (FR3.2, FR3.3)</string>
+    <string name="staff_admin_filter_all">Semua (%d)</string>
+    <string name="staff_admin_filter_flagged">Dibenderakan (%d)</string>
+    <string name="staff_admin_reports_empty">Tiada laporan untuk disemak.</string>
+    <string name="staff_admin_status_confirmed">Disahkan</string>
+    <string name="staff_admin_status_fixed">Selesai</string>
+    <string name="staff_admin_status_unconfirmed">Belum disahkan</string>
+    <string name="staff_admin_flags_hidden_suffix">(DISEMBUNYIKAN)</string>
+    <string name="staff_admin_report_stats">Pengesahan: %1$d · Foto: %2$d · Bendera: %3$d%4$s</string>
+    <string name="staff_admin_confirm_button">Sahkan</string>
+    <string name="staff_admin_confirm_success">Laporan %s disahkan.</string>
+    <string name="staff_admin_confirm_failed">Pengesahan gagal.</string>
+    <string name="staff_admin_mark_fixed_button">Tanda selesai</string>
+    <string name="staff_admin_mark_fixed_success">Laporan %s ditanda selesai.</string>
+    <string name="staff_admin_mark_fixed_failed">Gagal menanda selesai.</string>
+    <string name="staff_admin_clear_flags_button">Padam bendera</string>
+    <string name="staff_admin_clear_flags_success">Bendera %s dipadam.</string>
+    <string name="staff_admin_clear_flags_failed">Gagal memadam bendera.</string>
+    <string name="staff_admin_view_photos_button">Lihat foto</string>
+    <string name="staff_admin_load_photos_failed">Gagal memuat foto.</string>
+    <string name="staff_admin_delete_report_button">Padam laporan</string>
+    <string name="staff_admin_delete_report_title">Padam laporan?</string>
+    <string name="staff_admin_delete_report_body">Laporan %s beserta semua foto dan pengesahan akan dipadamkan secara kekal.</string>
+    <string name="staff_admin_delete_report_success">Laporan %s dipadam.</string>
+    <string name="staff_admin_delete_report_failed">Gagal memadam laporan.</string>
+    <string name="staff_admin_no_photos">Tiada foto disimpan.</string>
+    <string name="staff_admin_photo_desc">Foto laporan %1$s untuk %2$s</string>
+    <string name="staff_admin_photo_open_fullscreen">Buka foto skrin penuh</string>
+    <string name="staff_admin_photo_lightbox_title">Foto %1$s · %2$s</string>
+    <string name="staff_admin_delete_photo_title">Padam foto?</string>
+    <string name="staff_admin_delete_photo_body">Foto %1$s daripada laporan %2$s akan dipadamkan secara kekal.</string>
+    <string name="staff_admin_delete_photo_confirm">Padam foto</string>
+    <string name="staff_admin_delete_photo_button">Padam foto %s</string>
+    <string name="staff_admin_delete_photo_success">Foto %s dipadam.</string>
+    <string name="staff_admin_delete_photo_failed">Gagal memadam foto.</string>
+
+    <string name="staff_admin_cleanup_heading">Pembersihan foto 14 hari (FR3.3)</string>
+    <string name="staff_admin_cleanup_description">Memadam foto daripada laporan yang selesai lebih 14 hari lalu (atau dicipta &gt; 14 hari lalu) dan menyimpan rekod tanpa nama dalam stats.</string>
+    <string name="staff_admin_cleanup_dialog_title">Jalankan pembersihan foto?</string>
+    <string name="staff_admin_cleanup_dialog_body">Semua foto laporan yang melebihi 14 hari akan dipadamkan secara kekal dan diringkaskan dalam stats.</string>
+    <string name="staff_admin_cleanup_button">Bersihkan sekarang</string>
+    <string name="staff_admin_cleanup_success">Pembersihan selesai: %1$d foto dipadam daripada %2$d laporan lama.</string>
+    <string name="staff_admin_cleanup_failed">Pembersihan gagal.</string>
+
     <!-- Semakan foto AI (FR5.1) -->
     <string name="ai_check_section_heading">Semakan foto AI (pilihan)</string>
     <string name="ai_check_title">Cadangan kategori foto AI</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,7 +39,7 @@ fun DemoStormBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -54,10 +55,13 @@ fun DemoStormBanner(
             )
             TextButton(
                 onClick = onTurnOff,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .widthIn(min = 48.dp)
+                    .heightIn(min = 48.dp),
             ) {
                 Text(
                     text = stringResource(R.string.demo_storm_turn_off),
+                    style = MaterialTheme.typography.labelLarge,
                     color = Color(0xFFFFE082),
                     fontWeight = FontWeight.Bold,
                 )

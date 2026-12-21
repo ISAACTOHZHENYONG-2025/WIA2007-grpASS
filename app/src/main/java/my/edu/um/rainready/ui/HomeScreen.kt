@@ -1,5 +1,7 @@
 package my.edu.um.rainready.ui
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,8 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,13 +24,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,8 +54,6 @@ import my.edu.um.rainready.ui.components.ZoneCard
 import my.edu.um.rainready.ui.components.ZoneSymbol
 import my.edu.um.rainready.ui.components.style
 import my.edu.um.rainready.ui.theme.RainReadyTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import java.util.Date
 
 /**
@@ -64,6 +72,7 @@ fun HomeScreen(
     onShowLegend: (() -> Unit)? = null,
     latestNotice: OfficialNotice? = null,
     onOpenNotices: (() -> Unit)? = null,
+    onOpenMap: (() -> Unit)? = null,
     clock: () -> Long = System::currentTimeMillis,
 ) {
     val isMalay = stringResource(R.string.language_code) == "ms"
@@ -96,7 +105,11 @@ fun HomeScreen(
 
         StatusBanner(state, rememberIsStale(state.updatedAtMillis, clock))
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 stringResource(R.string.home_your_zones),
                 style = MaterialTheme.typography.titleMedium,
@@ -106,28 +119,31 @@ fun HomeScreen(
                     .semantics { heading() },
             )
             if (onShowLegend != null) {
-                TextButton(onClick = onShowLegend) { Text(stringResource(R.string.home_colour_legend)) }
+                TextButton(
+                    onClick = onShowLegend,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.home_colour_legend)) }
             }
         }
 
         val context = LocalContext.current
-        val preferences = androidx.compose.runtime.remember {
+        val preferences = remember {
             context.getSharedPreferences(
                 "rainready_settings",
-                android.content.Context.MODE_PRIVATE
+                Context.MODE_PRIVATE
             )
         }
 
-        var followedZones by androidx.compose.runtime.remember {
-            androidx.compose.runtime.mutableStateOf(
+        var followedZones by remember {
+            mutableStateOf(
                 preferences.getStringSet("followed_zones", emptySet())
                     ?.toSet() ?: emptySet()
             )
         }
 
-        androidx.compose.runtime.DisposableEffect(preferences) {
+        DisposableEffect(preferences) {
             val listener =
-                android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     if (key == "followed_zones") {
                         followedZones = preferences
                             .getStringSet("followed_zones", emptySet())
@@ -142,19 +158,32 @@ fun HomeScreen(
             }
         }
 
-        val visibleZones = if (followedZones.isEmpty()) {
+        val visibleZones = (if (followedZones.isEmpty()) {
             state.zones
         } else {
             state.zones.filter { it.id in followedZones }
+        }).sortedBy {
+            when (it.status) {
+                ZoneStatus.FLOODED -> 0
+                ZoneStatus.CAUTION -> 1
+                ZoneStatus.CLEAR -> 2
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (visibleZones.isEmpty()) {
-                Text(
-                    stringResource(R.string.home_no_zone_data),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(R.string.home_no_zone_data),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             } else {
                 visibleZones.forEach {
                     ZoneCard(
@@ -162,6 +191,7 @@ fun HomeScreen(
                         detail = LocalizedZoneText.zoneDetail(it.detail, isMalay),
                         status = it.status,
                         indicative = it.indicative,
+                        onClick = onOpenMap,
                     )
                 }
             }
@@ -192,10 +222,10 @@ private fun RouteCheckCard(onChooseBuilding: () -> Unit) {
                 shape = RoundedCornerShape(28.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .heightIn(min = 56.dp),
             ) {
                 Row(
-                    Modifier.padding(start = 16.dp, end = 12.dp),
+                    Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -227,16 +257,18 @@ private fun OfficialNoticeHomeCard(
     )
     if (body.isBlank()) return
 
+    val cardShape = RoundedCornerShape(16.dp)
     val cardModifier = if (onOpenNotices != null) {
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpenNotices)
+            .clip(cardShape)
+            .clickable(role = Role.Button, onClick = onOpenNotices)
     } else {
         Modifier.fillMaxWidth()
     }
     Card(
         modifier = cardModifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -249,11 +281,12 @@ private fun OfficialNoticeHomeCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(R.string.home_official_notice),
                     style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
                 )
                 if (onOpenNotices != null) {
                     Text(
@@ -341,7 +374,16 @@ private fun StatusBanner(state: HomeState, stale: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!stale) ZoneSymbol(worst, size = 24.dp)
+        if (stale) {
+            Icon(
+                painterResource(R.drawable.ic_info),
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(24.dp),
+            )
+        } else {
+            ZoneSymbol(worst, size = 24.dp)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = fg)
             Text(body, style = MaterialTheme.typography.bodySmall, color = fg)
