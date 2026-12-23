@@ -41,7 +41,7 @@ Validation combines a UM student survey, optional UM office outreach, and two us
 - **Student Survey (4–15 Nov 2026):** Distributed across all six members' UM groups (`N = [PENDING — Drive survey sheet]`). Verified proportions of students disrupted by campus rain (`[PENDING]%`), requesting route advice over raw maps (`[PENDING]%`), and preferring Bahasa Melayu (`[PENDING]%`) informed prioritising **FR2.3** (route check) and **FR1.1** (bilingual UI).
 - **UM Office Outreach (Optional):** Contacted a UM campus office to sanity-check staff notice and moderation workflows (`[PENDING — record reply status]`).
 - **Usability Round 1 (3 UM students, clickable Figma prototype):** Planned by Ker Li and run by Isaac against Emmanuel's 10-screen prototype. Pre-test review resolved a clarity issue on screen `03a Go` by adding an explanatory caption for adjacent off-route flooded zones; full Round 1 completion metrics remain `[PENDING — Trello #54]`.
-- **Usability Round 2 (5 UM students, 14–20 Dec 2026):** Evaluates symbol comprehension, route verdicts, and Malay copy on the integrated Android build, applying only sub-two-hour fixes before the 20 Dec feature freeze (`[PENDING]`).
+- **Usability Round 2 (5 UM students, integrated Android build):** Route Check (4/5 passed, avg 48 s; one tester missed the start-location switcher because only mapped destinations from KK3 were listed), colour/symbol comprehension (5/5 understood without prompting), report hazard (5/5, avg 62 s), confirm report (5/5, avg 18 s), and Malay language switch (5/5, avg 9 s). Average ease rating was **4.2 / 5**. Sub-two-hour fix identified: clarify the Route Check **"Change"** start-location switcher; campus-wide routing remains future work.
 
 ---
 
