@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,7 +78,11 @@ fun MapScreen(
     val stale = rememberIsStale(state?.updatedAtMillis, clock)
     // The report whose pin was tapped: its card opens in a sheet (FR3.2). Kept when the phone rotates.
     var openReportId by rememberSaveable { mutableStateOf<String?>(null) }
-    val map = remember {
+    // A new MapView for each screen lifecycle: MapLifecycle destroys the old one when the
+    // lifecycle owner changes (fast tab switching), so it must never be reused (black map, then a
+    // crash on render).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val map = remember(lifecycleOwner) {
         val zones = context.assets.open("zones.geojson").bufferedReader().use { it.readText() }
         CampusMapView(context, zones).apply { onReportTap = { openReportId = it } }
     }
@@ -90,7 +95,7 @@ fun MapScreen(
     LaunchedEffect(route) { map.showRoute(route?.main, route?.others.orEmpty()) }
 
     Box(modifier.fillMaxSize()) {
-        AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize())
+        key(map) { AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize()) }
 
         Column(
             Modifier
