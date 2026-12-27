@@ -214,6 +214,7 @@ class StaffAdminRepository(
     /** FR4.2: Post a new official notice (EN required, MY optional). */
     suspend fun postNotice(textEn: String, textMs: String): Result<String> = runCatching {
         val (cleanEn, cleanMs) = StaffAdminRules.validateNotice(textEn, textMs).getOrThrow()
+        db.requireInternet().getOrThrow()
         val ref = db.collection("notices").document()
         ref.set(
             mapOf(
@@ -228,12 +229,14 @@ class StaffAdminRepository(
 
     /** Delete an official notice. */
     suspend fun deleteNotice(noticeId: String): Result<Unit> = runCatching {
+        db.requireInternet().getOrThrow()
         db.collection("notices").document(noticeId).delete().await()
     }
 
     /** FR2.2: Set or clear a staff override on `zones/{zoneId}` (max 12 hours). */
     suspend fun setZoneOverride(zoneId: String, colour: String, durationHours: Int = 6): Result<Unit> = runCatching {
         val hours = StaffAdminRules.validateOverride(zoneId, colour, durationHours).getOrThrow()
+        db.requireInternet().getOrThrow()
         val until = if (colour.isEmpty()) {
             null
         } else {
@@ -251,6 +254,7 @@ class StaffAdminRepository(
 
     /** FR3.2: Staff instant confirmation (matches firestore.rules isValidStaffModeration). */
     suspend fun confirmReport(reportId: String): Result<Unit> = runCatching {
+        db.requireInternet().getOrThrow()
         db.collection("reports").document(reportId)
             .update(mapOf("status" to "confirmed", "fixedAt" to null))
             .await()
@@ -258,6 +262,7 @@ class StaffAdminRepository(
 
     /** FR3.3: Staff mark fixed (fixedAt MUST be serverTimestamp per firestore.rules L70). */
     suspend fun markReportFixed(reportId: String): Result<Unit> = runCatching {
+        db.requireInternet().getOrThrow()
         db.collection("reports").document(reportId)
             .update(mapOf("status" to "fixed", "fixedAt" to FieldValue.serverTimestamp()))
             .await()
@@ -278,11 +283,13 @@ class StaffAdminRepository(
 
     /** FR3.3: Delete a single photo from a report. */
     suspend fun deletePhoto(reportId: String, photoId: String): Result<Unit> = runCatching {
+        db.requireInternet().getOrThrow()
         db.collection("reports").document(reportId).collection("photos").document(photoId).delete().await()
     }
 
     /** FR3.3: Clear flags after staff review (deletes `flags/{uid}` and resets `flagCount` to 0). */
     suspend fun clearFlags(reportId: String): Result<Unit> = runCatching {
+        db.requireInternet().getOrThrow()
         val reportRef = db.collection("reports").document(reportId)
         val flags = reportRef.collection("flags").get().await()
         val batch = db.batch()
@@ -296,6 +303,7 @@ class StaffAdminRepository(
      * `reports_private/{id}` passes `!existsAfter(/reports/{id})` in firestore.rules.
      */
     suspend fun deleteReport(reportId: String): Result<Unit> = runCatching {
+        db.requireInternet().getOrThrow()
         val reportRef = db.collection("reports").document(reportId)
         val photos = reportRef.collection("photos").get().await()
         val confirmations = reportRef.collection("confirmations").get().await()
@@ -314,6 +322,7 @@ class StaffAdminRepository(
      * (or created > 14 days ago if never fixed) and writes an anonymous summary to `stats/{id}`.
      */
     suspend fun runCleanupNow(nowMillis: Long = System.currentTimeMillis()): Result<CleanupSummary> = runCatching {
+        db.requireInternet().getOrThrow()
         val cutoffTimestamp = Timestamp(Date(StaffAdminRules.cleanupCutoffMillis(nowMillis)))
         val reports = db.collection("reports")
             .whereLessThanOrEqualTo("createdAt", cutoffTimestamp)

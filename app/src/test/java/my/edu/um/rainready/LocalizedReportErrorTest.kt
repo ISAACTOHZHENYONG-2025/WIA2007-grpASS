@@ -1,5 +1,6 @@
 package my.edu.um.rainready
 
+import my.edu.um.rainready.data.NO_INTERNET_MESSAGE
 import my.edu.um.rainready.model.LocalizedReportError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -28,6 +29,7 @@ class LocalizedReportErrorTest {
             "This report has already been marked fixed.",
             "Sign in with your UM email to flag a photo.",
             "You have already flagged this report.",
+            NO_INTERNET_MESSAGE,
         )
 
         val mappedIds = messages.map { msg ->
@@ -46,6 +48,7 @@ class LocalizedReportErrorTest {
         val en = loadStringsXml(File("src/main/res/values/strings.xml"))
         val ms = loadStringsXml(File("src/main/res/values-ms/strings.xml"))
         val keys = listOf(
+            "report_err_no_internet",
             "report_err_outside_um",
             "report_err_outside_zones",
             "report_err_sign_in_report",

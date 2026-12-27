@@ -4,8 +4,10 @@ import android.graphics.Bitmap
 import android.util.Base64
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
 import java.util.Date
@@ -286,6 +288,7 @@ class ReportRepository(
         if (photos.isEmpty() || photos.size > 3) {
             return Result.failure(IllegalArgumentException("Attach 1 to 3 blurred photos before submitting."))
         }
+        db.requireInternet().onFailure { return Result.failure(it) }
 
         // 1. Enforce 5 reports per person per day (Decision 2 Option A: active reports_private docs)
         // Deleting your own report removes its reports_private doc, immediately freeing the slot.
@@ -325,8 +328,7 @@ class ReportRepository(
         val serverTime = FieldValue.serverTimestamp()
         val reportRef = db.collection("reports").document()
         val reportId = reportRef.id
-        val roundedLat = (lat * 5000.0).roundToInt() / 5000.0
-        val roundedLng = (lng * 5000.0).roundToInt() / 5000.0
+        val (roundedLat, roundedLng) = ReportLocationRules.roundTo20m(lat, lng)
 
         val batch = db.batch()
         batch.set(
@@ -379,24 +381,19 @@ class ReportRepository(
 
     suspend fun hasUserConfirmed(reportId: String): Boolean {
         val uid = auth.currentUser?.uid ?: return false
-        return db.collection("reports")
-            .document(reportId)
-            .collection("confirmations")
-            .document(uid)
-            .get()
-            .await()
-            .exists()
+        return existsOrFalse(db.collection("reports").document(reportId).collection("confirmations").document(uid))
     }
 
     suspend fun hasUserFlagged(reportId: String): Boolean {
         val uid = auth.currentUser?.uid ?: return false
-        return db.collection("reports")
-            .document(reportId)
-            .collection("flags")
-            .document(uid)
-            .get()
-            .await()
-            .exists()
+        return existsOrFalse(db.collection("reports").document(reportId).collection("flags").document(uid))
+    }
+
+    /** False when offline with no copy saved on the phone, so opening a pin offline never closes the app. */
+    private suspend fun existsOrFalse(doc: DocumentReference): Boolean = try {
+        doc.get().await().exists()
+    } catch (_: FirebaseFirestoreException) {
+        false
     }
 
     /**
@@ -426,6 +423,7 @@ class ReportRepository(
         if (userLat != null && userLng != null && !isInsideUm(userLat, userLng)) {
             return Result.failure(IllegalArgumentException("You must be inside Universiti Malaya campus to confirm a report."))
         }
+        db.requireInternet().onFailure { return Result.failure(it) }
 
         val isStaff = try {
             db.collection("admins").document(user.uid).get().await().exists()
@@ -475,6 +473,7 @@ class ReportRepository(
         if (!user.isEmailVerified || !isUmEmail(user.email)) {
             return Result.failure(IllegalStateException("Only verified @siswa.um.edu.my or @um.edu.my emails can flag photos."))
         }
+        db.requireInternet().onFailure { return Result.failure(it) }
 
         val reportRef = db.collection("reports").document(reportId)
         val flagRef = reportRef.collection("flags").document(user.uid)
@@ -518,6 +517,7 @@ class ReportRepository(
         if (!user.isEmailVerified || !isUmEmail(user.email)) {
             return Result.failure(IllegalStateException("Only verified UM accounts can delete reports."))
         }
+        db.requireInternet().onFailure { return Result.failure(it) }
 
         return try {
             val reportRef = db.collection("reports").document(reportId)

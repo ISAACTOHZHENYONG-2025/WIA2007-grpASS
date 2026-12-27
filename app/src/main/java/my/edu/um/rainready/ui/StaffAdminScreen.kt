@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,6 +88,7 @@ import my.edu.um.rainready.data.AdminReportSummary
 import my.edu.um.rainready.data.CampusData
 import my.edu.um.rainready.data.OfficialNotice
 import my.edu.um.rainready.data.StaffAdminRepository
+import my.edu.um.rainready.model.LocalizedReportError
 import my.edu.um.rainready.model.LocalizedZoneText
 import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.model.zoneStatusOf
@@ -110,12 +113,14 @@ fun StaffAdminScreen(
     val context = LocalContext.current
     val isMalay = stringResource(R.string.language_code) == "ms"
     val zoneLabels = remember { CampusData.load(context).zoneLabel }
+    // Staff actions run here, not in a report's own card: the card is gone once its report is deleted,
+    // and its scope with it, before the result can be shown.
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var checkingAccess by remember { mutableStateOf(true) }
     var isStaff by remember { mutableStateOf(false) }
-    var section by remember { mutableStateOf(AdminSection.NOTICES) }
+    var section by rememberSaveable { mutableStateOf(AdminSection.NOTICES) }
     var pendingConfirm by remember { mutableStateOf<PendingConfirmation?>(null) }
 
     fun showFeedback(message: String) {
@@ -252,22 +257,26 @@ fun StaffAdminScreen(
                 when (section) {
                     AdminSection.NOTICES -> NoticesAdminSection(
                         repository = repository,
+                        scope = scope,
                         onFeedback = ::showFeedback,
                         onRequestConfirm = { pendingConfirm = it },
                     )
                     AdminSection.ZONES -> ZoneOverrideAdminSection(
                         repository = repository,
+                        scope = scope,
                         zoneLabels = zoneLabels,
                         isMalay = isMalay,
                         onFeedback = ::showFeedback,
                     )
                     AdminSection.REPORTS -> ReportsModerationSection(
                         repository = repository,
+                        scope = scope,
                         onFeedback = ::showFeedback,
                         onRequestConfirm = { pendingConfirm = it },
                     )
                     AdminSection.CLEANUP -> CleanupAdminSection(
                         repository = repository,
+                        scope = scope,
                         onFeedback = ::showFeedback,
                         onRequestConfirm = { pendingConfirm = it },
                     )
@@ -305,16 +314,16 @@ private fun FeedErrorCard(message: String) {
 @Composable
 private fun NoticesAdminSection(
     repository: StaffAdminRepository,
+    scope: CoroutineScope,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val noticesFlow = remember(repository) { repository.observeNotices() }
     val noticesFeed by noticesFlow.collectAsState(initial = AdminFeed(emptyList()))
     val notices = noticesFeed.data
-    var textEn by remember { mutableStateOf("") }
-    var textMs by remember { mutableStateOf("") }
+    var textEn by rememberSaveable { mutableStateOf("") }
+    var textMs by rememberSaveable { mutableStateOf("") }
     var busyKey by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -359,7 +368,7 @@ private fun NoticesAdminSection(
                         onFeedback(context.getString(R.string.staff_admin_notice_posted))
                     }.onFailure {
                         onFeedback(
-                            it.message ?: context.getString(R.string.staff_admin_notice_post_failed),
+                            LocalizedReportError.resolve(context, it.message, R.string.staff_admin_notice_post_failed),
                         )
                     }
                 }
@@ -411,7 +420,7 @@ private fun NoticesAdminSection(
                                         res.fold(
                                             onSuccess = { context.getString(R.string.staff_admin_notice_deleted) },
                                             onFailure = {
-                                                it.message ?: context.getString(R.string.staff_admin_notice_delete_failed)
+                                                LocalizedReportError.resolve(context, it.message, R.string.staff_admin_notice_delete_failed)
                                             },
                                         ),
                                     )
@@ -477,12 +486,12 @@ private fun NoticeAdminCard(
 @Composable
 private fun ZoneOverrideAdminSection(
     repository: StaffAdminRepository,
+    scope: CoroutineScope,
     zoneLabels: Map<String, String>,
     isMalay: Boolean,
     onFeedback: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val overridesFlow = remember(repository) { repository.observeZoneOverrides() }
     val overridesFeed by overridesFlow.collectAsState(initial = AdminFeed(emptyMap()))
     val overrides = overridesFeed.data
@@ -735,7 +744,7 @@ private fun ZoneOverrideAdminSection(
                                     )
                                 },
                                 onFailure = {
-                                    it.message ?: context.getString(R.string.staff_admin_override_set_failed)
+                                    LocalizedReportError.resolve(context, it.message, R.string.staff_admin_override_set_failed)
                                 },
                             ),
                         )
@@ -761,7 +770,7 @@ private fun ZoneOverrideAdminSection(
                                     context.getString(R.string.staff_admin_override_clear_success, selectedZone)
                                 },
                                 onFailure = {
-                                    it.message ?: context.getString(R.string.staff_admin_override_clear_failed)
+                                    LocalizedReportError.resolve(context, it.message, R.string.staff_admin_override_clear_failed)
                                 },
                             ),
                         )
@@ -783,6 +792,7 @@ private fun ZoneOverrideAdminSection(
 @Composable
 private fun ReportsModerationSection(
     repository: StaffAdminRepository,
+    scope: CoroutineScope,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
@@ -846,6 +856,7 @@ private fun ReportsModerationSection(
             ReportModerationCard(
                 report = report,
                 repository = repository,
+                scope = scope,
                 onFeedback = onFeedback,
                 onRequestConfirm = onRequestConfirm,
             )
@@ -858,11 +869,11 @@ private fun ReportsModerationSection(
 private fun ReportModerationCard(
     report: AdminReportSummary,
     repository: StaffAdminRepository,
+    scope: CoroutineScope,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var photos by remember(report.reportId) { mutableStateOf<List<AdminReportPhoto>?>(null) }
     var busyAction by remember(report.reportId) { mutableStateOf<String?>(null) }
     var lightboxPhoto by remember(report.reportId) { mutableStateOf<Pair<String, Bitmap>?>(null) }
@@ -936,7 +947,7 @@ private fun ReportModerationCard(
                                             context.getString(R.string.staff_admin_confirm_success, report.reportId)
                                         },
                                         onFailure = {
-                                            it.message ?: context.getString(R.string.staff_admin_confirm_failed)
+                                            LocalizedReportError.resolve(context, it.message, R.string.staff_admin_confirm_failed)
                                         },
                                     ),
                                 )
@@ -962,7 +973,7 @@ private fun ReportModerationCard(
                                             context.getString(R.string.staff_admin_mark_fixed_success, report.reportId)
                                         },
                                         onFailure = {
-                                            it.message ?: context.getString(R.string.staff_admin_mark_fixed_failed)
+                                            LocalizedReportError.resolve(context, it.message, R.string.staff_admin_mark_fixed_failed)
                                         },
                                     ),
                                 )
@@ -988,7 +999,7 @@ private fun ReportModerationCard(
                                             context.getString(R.string.staff_admin_clear_flags_success, report.reportId)
                                         },
                                         onFailure = {
-                                            it.message ?: context.getString(R.string.staff_admin_clear_flags_failed)
+                                            LocalizedReportError.resolve(context, it.message, R.string.staff_admin_clear_flags_failed)
                                         },
                                     ),
                                 )
@@ -1010,7 +1021,7 @@ private fun ReportModerationCard(
                             res.onSuccess { photos = it }
                                 .onFailure {
                                     onFeedback(
-                                        it.message ?: context.getString(R.string.staff_admin_load_photos_failed),
+                                        LocalizedReportError.resolve(context, it.message, R.string.staff_admin_load_photos_failed),
                                     )
                                 }
                         }
@@ -1039,7 +1050,7 @@ private fun ReportModerationCard(
                                                     context.getString(R.string.staff_admin_delete_report_success, report.reportId)
                                                 },
                                                 onFailure = {
-                                                    it.message ?: context.getString(R.string.staff_admin_delete_report_failed)
+                                                    LocalizedReportError.resolve(context, it.message, R.string.staff_admin_delete_report_failed)
                                                 },
                                             ),
                                         )
@@ -1097,7 +1108,7 @@ private fun ReportModerationCard(
                                                     )
                                                 }.onFailure {
                                                     onFeedback(
-                                                        it.message ?: context.getString(R.string.staff_admin_delete_photo_failed),
+                                                        LocalizedReportError.resolve(context, it.message, R.string.staff_admin_delete_photo_failed),
                                                     )
                                                 }
                                             }
@@ -1249,11 +1260,11 @@ private fun PhotoLightboxDialog(
 @Composable
 private fun CleanupAdminSection(
     repository: StaffAdminRepository,
+    scope: CoroutineScope,
     onFeedback: (String) -> Unit,
     onRequestConfirm: (PendingConfirmation) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var cleaning by remember { mutableStateOf(false) }
 
     Column(
@@ -1294,7 +1305,7 @@ private fun CleanupAdminSection(
                                             )
                                         },
                                         onFailure = {
-                                            it.message ?: context.getString(R.string.staff_admin_cleanup_failed)
+                                            LocalizedReportError.resolve(context, it.message, R.string.staff_admin_cleanup_failed)
                                         },
                                     ),
                                 )

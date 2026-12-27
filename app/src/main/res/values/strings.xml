@@ -157,6 +157,7 @@
     <string name="report_submit_failed">Failed to submit report.</string>
     <string name="report_err_location_off">Turn on device location, then try again.</string>
     <string name="report_err_location_timeout">Could not get your location. Try again outdoors.</string>
+    <string name="report_err_no_internet">No internet connection. Check your network and try again.</string>
     <string name="report_err_outside_um">You need to be on UM campus to submit a report.</string>
     <string name="report_err_outside_zones">Your location is outside the mapped campus zones. Try again from campus.</string>
     <string name="report_err_sign_in_report">Please sign in with your UM email first.</string>

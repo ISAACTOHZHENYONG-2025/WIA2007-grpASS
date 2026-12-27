@@ -3,6 +3,7 @@ package my.edu.um.rainready.model
 import android.content.Context
 import androidx.annotation.StringRes
 import my.edu.um.rainready.R
+import my.edu.um.rainready.data.NO_INTERNET_MESSAGE
 
 /**
  * Maps known English [my.edu.um.rainready.data.ReportRepository] error messages to localized
@@ -14,6 +15,7 @@ object LocalizedReportError {
     fun stringResFor(rawMessage: String?): Int? {
         val msg = rawMessage?.trim() ?: return null
         return when {
+            msg == NO_INTERNET_MESSAGE -> R.string.report_err_no_internet
             msg == "Please sign in with your UM email first." -> R.string.report_err_sign_in_report
             msg == "Only verified @siswa.um.edu.my or @um.edu.my emails can report." -> R.string.report_err_um_email_report
             msg.startsWith("Invalid zone ID:") -> R.string.report_err_invalid_zone
