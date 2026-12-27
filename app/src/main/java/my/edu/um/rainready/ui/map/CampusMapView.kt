@@ -115,11 +115,13 @@ internal class CampusMapView(
             isCompassEnabled = false
             // Our own "© OpenStreetMap contributors" line sits bottom-left; MapLibre's "i" button
             // (OpenFreeMap, OpenMapTiles, OpenStreetMap) stays bottom-right, as the OpenFreeMap terms require.
+            // On the Map tab it sits above the 56 dp Report button, which would cover it.
             isLogoEnabled = false
             isAttributionEnabled = true
             attributionGravity = Gravity.BOTTOM or Gravity.END
             val dp = context.resources.displayMetrics.density
-            setAttributionMargins(0, 0, (12 * dp).toInt(), (12 * dp).toInt())
+            val bottomDp = if (interactive) 12 + 56 + 12 else 12
+            setAttributionMargins(0, 0, (12 * dp).toInt(), (bottomDp * dp).toInt())
             if (!interactive) {
                 isScrollGesturesEnabled = false
                 isZoomGesturesEnabled = false

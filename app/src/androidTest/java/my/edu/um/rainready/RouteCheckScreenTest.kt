@@ -1,6 +1,9 @@
 package my.edu.um.rainready
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -12,8 +15,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.flowOf
 import my.edu.um.rainready.data.CampusData
+import my.edu.um.rainready.data.RouteChecker
 import my.edu.um.rainready.data.SampleMapRepository
 import my.edu.um.rainready.data.SampleRouteChecker
+import my.edu.um.rainready.model.ZoneStatus
 import my.edu.um.rainready.ui.MapRoute
 import my.edu.um.rainready.ui.RouteCheckScreen
 import my.edu.um.rainready.ui.theme.RainReadyTheme
@@ -34,19 +39,23 @@ class RouteCheckScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var shownOnMap: MapRoute? = null
+    private var leftRouteCheck = false
+    private lateinit var campus: CampusData
+    private var checker by mutableStateOf<RouteChecker?>(null)
     private fun text(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
 
     @Before
     fun showRouteCheck() {
         rule.runOnUiThread { MapLibre.getInstance(rule.activity.applicationContext) }
         val map = SampleMapRepository.rainyDay()
-        val checker = SampleRouteChecker(CampusData.load(rule.activity), flowOf(map))
+        campus = CampusData.load(rule.activity)
+        checker = SampleRouteChecker(campus, flowOf(map))
         rule.setContent {
             RainReadyTheme {
                 RouteCheckScreen(
-                    checker = checker,
+                    checker = checker!!,
                     mapState = map,
-                    onBack = {},
+                    onBack = { leftRouteCheck = true },
                     onShowOnMap = { shownOnMap = it },
                     askForLocation = false,
                 )
@@ -106,5 +115,24 @@ class RouteCheckScreenTest {
         trip("Kinabalu Residential College (KK8)", "Faculty of Computer Science and IT (FSKTM)")
         rule.onNodeWithText(text(R.string.route_check_another)).performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.route_buildings)).assertIsDisplayed()
+    }
+
+    @Test
+    fun phoneBackButton_goesBackToTheBuildingList() {
+        trip("Kinabalu Residential College (KK8)", "Faculty of Computer Science and IT (FSKTM)")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText(text(R.string.route_buildings)).assertIsDisplayed()
+        assertEquals(false, leftRouteCheck)
+    }
+
+    /** What "Turn off" on the demo storm banner does while an answer is open. */
+    @Test
+    fun newChecker_replacesTheAnswerOnScreen() {
+        trip("Raja Dr. Nazrin Shah Residential College (KK12)", "Faculty of Science")
+        rule.onNodeWithText(text(R.string.verdict_none_title), substring = true).assertIsDisplayed()
+
+        val dry = SampleMapRepository.rainyDay().copy(zoneStatus = campus.zoneLabel.keys.associateWith { ZoneStatus.CLEAR })
+        rule.runOnUiThread { checker = SampleRouteChecker(campus, flowOf(dry)) }
+        rule.onNodeWithText(text(R.string.verdict_go_title), substring = true).assertIsDisplayed()
     }
 }

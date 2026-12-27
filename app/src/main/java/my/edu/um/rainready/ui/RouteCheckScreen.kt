@@ -2,6 +2,7 @@ package my.edu.um.rainready.ui
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -184,6 +185,8 @@ fun RouteCheckScreen(
         }
     }
     if (destination != null && start != null) {
+        // The phone's back button does the same as the arrow: back to the building list, not out of the route check.
+        BackHandler { destinationId = null }
         VerdictView(
             checker = checker,
             mapState = mapState,
@@ -536,7 +539,8 @@ private fun VerdictView(
     val canSwap = remember(startId, destinationId) {
         campus.destinationsFrom(destinationId).any { it.id == startId }
     }
-    val state by remember(startId, destinationId) {
+    // The checker changes when "Simulate storm" is turned on or off, so the answer must be worked out again.
+    val state by remember(checker, startId, destinationId) {
         checker.check(startId, destinationId).map { v -> v?.let { VerdictState.Ready(it) } ?: VerdictState.NoPath }
     }.collectAsState(initial = VerdictState.Loading)
     val routeTitle = stringResource(R.string.map_route_to, destinationName)

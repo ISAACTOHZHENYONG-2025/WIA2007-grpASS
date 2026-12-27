@@ -156,6 +156,7 @@
     <string name="report_submit_failed">Gagal menghantar laporan.</string>
     <string name="report_err_location_off">Hidupkan lokasi peranti, kemudian cuba lagi.</string>
     <string name="report_err_location_timeout">Tidak dapat mengesan lokasi anda. Cuba lagi di luar bangunan.</string>
+    <string name="report_err_no_internet">Tiada sambungan internet. Semak rangkaian anda dan cuba lagi.</string>
     <string name="report_err_outside_um">Anda perlu berada di dalam kampus UM untuk menghantar laporan.</string>
     <string name="report_err_outside_zones">Lokasi anda di luar zon kampus yang dipetakan. Cuba lagi dari dalam kampus.</string>
     <string name="report_err_sign_in_report">Sila log masuk dengan e-mel UM anda terlebih dahulu.</string>

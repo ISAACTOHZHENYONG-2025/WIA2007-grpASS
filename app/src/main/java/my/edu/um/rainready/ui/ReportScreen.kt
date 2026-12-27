@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +84,23 @@ import my.edu.um.rainready.data.ReportCategory
 import my.edu.um.rainready.data.ReportRepository
 import my.edu.um.rainready.faceblur.PhotoDecoder
 import my.edu.um.rainready.model.LocalizedReportError
+
+/**
+ * What the user has filled in so far. A ViewModel, so turning the phone does not empty the form;
+ * leaving the form still clears it. Submitting runs in its scope too: cut off halfway by a turn,
+ * the report could be saved with the form still full, and be sent a second time.
+ */
+private class ReportDraft : ViewModel() {
+    var location by mutableStateOf<ReportLocation?>(null)
+    var category by mutableStateOf(ReportCategory.FLOOD)
+    var note by mutableStateOf("")
+    val photos = mutableStateListOf<PreparedReportPhoto>()
+    var pickedCategoryManually by mutableStateOf(false)
+    var blurFailed by mutableStateOf(false)
+    var isSubmitting by mutableStateOf(false)
+    var statusMessage by mutableStateOf<String?>(null)
+    var submittedReportId by mutableStateOf<String?>(null)
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -103,22 +124,23 @@ fun ReportScreen(
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
 
-    var location by remember { mutableStateOf<ReportLocation?>(null) }
+    val draft = viewModel { ReportDraft() }
+    var location by draft::location
     var isLocating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
-    var selectedCategory by remember { mutableStateOf(ReportCategory.FLOOD) }
-    var note by remember { mutableStateOf("") }
+    var selectedCategory by draft::category
+    var note by draft::note
 
-    val preparedPhotos = remember { mutableStateListOf<PreparedReportPhoto>() }
+    val preparedPhotos = draft.photos
     var isProcessingPhoto by remember { mutableStateOf(false) }
-    var isSubmitting by remember { mutableStateOf(false) }
-    var blurFailed by remember { mutableStateOf(false) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by draft::isSubmitting
+    var blurFailed by draft::blurFailed
+    var statusMessage by draft::statusMessage
 
     var isCheckingAi by remember { mutableStateOf(false) }
     var aiSuggestedCategory by remember { mutableStateOf<ReportCategory?>(null) }
     var aiUnavailable by remember { mutableStateOf(false) }
-    var userPickedCategoryManually by remember { mutableStateOf(false) }
+    var userPickedCategoryManually by draft::pickedCategoryManually
     var aiCheckJob by remember { mutableStateOf<Job?>(null) }
 
     fun resetAiState() {
@@ -276,6 +298,10 @@ fun ReportScreen(
     }
 
     BackHandler(enabled = isSubmitting) {}
+
+    LaunchedEffect(draft.submittedReportId) {
+        draft.submittedReportId?.let(onReportSubmitted)
+    }
 
     if (showPrivacyNotice) {
         // Resolve strings before AlertDialog opens its own window so live EN/BM switching holds (FR1.1).
@@ -503,7 +529,7 @@ fun ReportScreen(
                 val captured = location ?: return@Button
                 isSubmitting = true
                 statusMessage = null
-                scope.launch {
+                draft.viewModelScope.launch {
                     try {
                         val reportId = repository.submitReport(
                             zoneId = captured.zoneId,
@@ -519,7 +545,7 @@ fun ReportScreen(
                         userPickedCategoryManually = false
                         note = ""
                         location = null
-                        onReportSubmitted(reportId)
+                        draft.submittedReportId = reportId
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
