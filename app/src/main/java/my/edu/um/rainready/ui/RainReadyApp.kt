@@ -2,6 +2,12 @@ package my.edu.um.rainready.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -68,6 +75,12 @@ object Routes {
     const val REPORT = "report"
     const val SIGN_IN = "sign_in"
     const val STAFF_ADMIN = "staff_admin"
+}
+
+/** True when the user moves from one bottom-bar tab to another. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean {
+    fun NavBackStackEntry.isTab() = Tab.entries.any { it.route == destination.route }
+    return initialState.isTab() && targetState.isTab()
 }
 
 /**
@@ -196,6 +209,16 @@ fun RainReadyApp(
                 navController = nav,
                 startDestination = Tab.HOME.route,
                 modifier = Modifier.weight(1f),
+                // Bottom-bar tabs, and leaving the map, switch at once instead of the default
+                // 700 ms cross-fade. The map draws on its own surface and cannot fade, so it stayed
+                // on screen while the next tab faded in: about a second of lag after leaving Map.
+                enterTransition = {
+                    if (isTabSwitch()) EnterTransition.None else fadeIn(tween(700))
+                },
+                exitTransition = {
+                    if (isTabSwitch() || initialState.destination.route == Tab.MAP.route) ExitTransition.None
+                    else fadeOut(tween(700))
+                },
             ) {
             composable(Tab.HOME.route) {
                 val state by home.home.collectAsState(initial = null)
