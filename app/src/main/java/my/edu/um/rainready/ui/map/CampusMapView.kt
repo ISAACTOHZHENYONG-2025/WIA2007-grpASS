@@ -162,7 +162,10 @@ internal class CampusMapView(
      */
     fun showRoute(main: List<LonLat>?, others: List<List<LonLat>>) {
         route = main to others
-        val s = style ?: return
+        // A Style becomes invalid when the MapView is destroyed or its style reloads (fast tab
+        // switching on the Map tab). Calling it then throws IllegalStateException ("Calling getImage
+        // when a newer style is loading/has loaded"). Skip; the next loaded style renders `latest`.
+        val s = style?.takeIf { it.isFullyLoaded } ?: return
         fun line(points: List<LonLat>) = Feature.fromGeometry(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
         s.getSourceAs<GeoJsonSource>(SRC_ROUTE_MAIN)?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(main?.let(::line))))
         s.getSourceAs<GeoJsonSource>(SRC_ROUTE_OTHER)?.setGeoJson(FeatureCollection.fromFeatures(others.map(::line)))
@@ -182,7 +185,10 @@ internal class CampusMapView(
     fun render(state: MapState, labelContext: Context = context) {
         latest = state
         latestLabelContext = labelContext
-        val s = style ?: return
+        // A Style becomes invalid when the MapView is destroyed or its style reloads (fast tab
+        // switching on the Map tab). Calling it then throws IllegalStateException ("Calling getImage
+        // when a newer style is loading/has loaded"). Skip; the next loaded style renders `latest`.
+        val s = style?.takeIf { it.isFullyLoaded } ?: return
         val lang = labelContext.getString(R.string.language_code)
         val isMalay = lang == "ms"
 
