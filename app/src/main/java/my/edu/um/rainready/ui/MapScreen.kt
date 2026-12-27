@@ -90,9 +90,12 @@ fun MapScreen(
     var showLegend by rememberSaveable { mutableStateOf(true) }
     val lang = stringResource(R.string.language_code)
     MapLifecycle(map)
-    LaunchedEffect(map) { map.onLoadFailed = { loadError = it } }
-    LaunchedEffect(state, lang) { state?.let { map.render(it, context) } }
-    LaunchedEffect(route) { map.showRoute(route?.main, route?.others.orEmpty()) }
+    LaunchedEffect(map) {
+        loadError = null
+        map.onLoadFailed = { loadError = it }
+    }
+    LaunchedEffect(map, state, lang) { state?.let { map.render(it, context) } }
+    LaunchedEffect(map, route) { map.showRoute(route?.main, route?.others.orEmpty()) }
 
     Box(modifier.fillMaxSize()) {
         key(map) { AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize()) }

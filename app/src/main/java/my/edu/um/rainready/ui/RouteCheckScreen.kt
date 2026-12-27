@@ -645,8 +645,8 @@ private fun RouteMapCard(mapState: MapState?, route: MapRoute) {
         CampusMapView(context, zones, interactive = false)
     }
     MapLifecycle(map)
-    LaunchedEffect(mapState) { mapState?.let(map::render) }
-    LaunchedEffect(route) { map.showRoute(route.main, route.others) }
+    LaunchedEffect(map, mapState) { mapState?.let(map::render) }
+    LaunchedEffect(map, route) { map.showRoute(route.main, route.others) }
     Box(
         Modifier
             .fillMaxWidth()
