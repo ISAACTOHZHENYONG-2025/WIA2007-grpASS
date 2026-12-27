@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.map
 import my.edu.um.rainready.R
 import my.edu.um.rainready.data.RouteChecker
@@ -640,20 +642,22 @@ private fun VerdictView(
 @Composable
 private fun RouteMapCard(mapState: MapState?, route: MapRoute) {
     val context = LocalContext.current
-    val map = remember {
+    // New MapView per lifecycle owner, so a destroyed one is never reused (see MapScreen).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val map = remember(lifecycleOwner) {
         val zones = context.assets.open("zones.geojson").bufferedReader().use { it.readText() }
         CampusMapView(context, zones, interactive = false)
     }
     MapLifecycle(map)
-    LaunchedEffect(mapState) { mapState?.let(map::render) }
-    LaunchedEffect(route) { map.showRoute(route.main, route.others) }
+    LaunchedEffect(map, mapState) { mapState?.let(map::render) }
+    LaunchedEffect(map, route) { map.showRoute(route.main, route.others) }
     Box(
         Modifier
             .fillMaxWidth()
             .height(200.dp)
             .clip(RoundedCornerShape(16.dp)),
     ) {
-        AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize())
+        key(map) { AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize()) }
         Surface(
             color = Color.White.copy(alpha = 0.85f),
             shape = RoundedCornerShape(4.dp),
