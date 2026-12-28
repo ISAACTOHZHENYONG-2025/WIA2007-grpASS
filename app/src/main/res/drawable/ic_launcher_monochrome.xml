@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour version of the launcher icon, used when the phone themes its icons. Traced from the RainReady shield. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1933"
+    android:viewportHeight="1933">
+    <group
+        android:translateX="340"
+        android:translateY="366.5">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M253,156 H1001 A57,57 0 0 1 1058,213 V590 C1058,720 986.5,967.7 627,1143 C267.5,967.7 196,720 196,590 V213 A57,57 0 0 1 253,156 Z M256,195 A23,23 0 0 0 233,218 V590 C233,820 413.2,993 627,1102 C840.8,993 1021,820 1021,590 V218 A23,23 0 0 0 998,195 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M304,548 C352,405 474,322 594,317 A36,36 0 1 1 660,317 C780,322 902,405 950,548 C895,503 830,480 762,480 C708,480 660,498 627,527 C594,498 546,480 492,480 C424,480 359,503 304,548 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M627,533 C648,566 698,598 698,647 A71,71 0 0 1 556,647 C556,598 606,566 627,533 Z M576,645 L614,684 L679,614 L663,598 L614,652 L592,629 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M606,722 L438,960 C493,1008 555,1047 608,1066 L624,722 Z M648,722 L816,960 C761,1008 699,1047 646,1066 L630,722 Z" />
+        <path
+            android:pathData="M400,278 L374,324 M501,226 L476,271 M822,229 L796,274 M901,285 L875,330"
+            android:strokeWidth="18"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
