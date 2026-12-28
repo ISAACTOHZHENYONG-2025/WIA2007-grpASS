@@ -4,9 +4,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
-import androidx.core.content.ContextCompat
+import android.os.Looper
+import android.os.SystemClock
+import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
-import android.os.CancellationSignal
+import androidx.core.location.LocationRequestCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -31,7 +33,7 @@ internal suspend fun currentReportLocation(
     check(manager != null && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
         context.getString(R.string.report_err_location_off)
     }
-    val location = withTimeoutOrNull(15_000) { currentGpsFix(context, manager) }
+    val location = withTimeoutOrNull(15_000) { newGpsFix(manager) }
         ?: error(context.getString(R.string.report_err_location_timeout))
     val latitude = location.latitude
     val longitude = location.longitude
@@ -45,18 +47,37 @@ internal suspend fun currentReportLocation(
     return ReportLocation(zoneId, latitude, longitude)
 }
 
-// The report screen checks precise location permission before calling this function.
+/**
+ * Waits for a GPS reading taken after this call, or returns null if GPS is turned off meanwhile.
+ * Android's getCurrentLocation() can return a reading up to 30 seconds old, so a user who had just
+ * moved kept getting the place they had left, however many times they tapped the button.
+ *
+ * The report screen checks precise location permission before calling this function.
+ */
 @SuppressLint("MissingPermission")
-private suspend fun currentGpsFix(context: Context, manager: LocationManager): Location? =
+private suspend fun newGpsFix(manager: LocationManager): Location? =
     suspendCancellableCoroutine { continuation ->
-        val cancellation = CancellationSignal()
-        continuation.invokeOnCancellation { cancellation.cancel() }
-        LocationManagerCompat.getCurrentLocation(
+        val askedAt = SystemClock.elapsedRealtimeNanos()
+        val listener = object : LocationListenerCompat {
+            override fun onLocationChanged(location: Location) {
+                if (location.elapsedRealtimeNanos >= askedAt) finish(location)
+            }
+
+            override fun onProviderDisabled(provider: String) = finish(null)
+
+            private fun finish(location: Location?) {
+                LocationManagerCompat.removeUpdates(manager, this)
+                if (continuation.isActive) continuation.resume(location)
+            }
+        }
+        continuation.invokeOnCancellation { LocationManagerCompat.removeUpdates(manager, listener) }
+        LocationManagerCompat.requestLocationUpdates(
             manager,
             LocationManager.GPS_PROVIDER,
-            cancellation,
-            ContextCompat.getMainExecutor(context),
-        ) { location -> continuation.resume(location) }
+            LocationRequestCompat.Builder(0).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build(),
+            listener,
+            Looper.getMainLooper(),
+        )
     }
 
 internal const val ZONE_LOOKUP_MARGIN_METRES = 100.0
