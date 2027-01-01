@@ -43,6 +43,7 @@ survey-raw/
 # Test photos and video live in Google Drive, not GitHub (photos can show faces)
 test-photos/
 ai-tests/photos/
+app/src/androidTest/assets/test_photos/
 *.mp4
 *.mov
 *.iml

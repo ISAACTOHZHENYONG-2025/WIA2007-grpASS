@@ -27,17 +27,17 @@
 
 ## Test Dataset Sourcing & Storage Summary
 - **Total Photos:** 60 (20 per category, numbered `01`–`20`)
-- **Storage Path:** `app/src/androidTest/assets/test_photos/`
+- **Storage Path:** `app/src/androidTest/assets/test_photos/` (local only, not committed to Git per `ai-tests/README.md`)
 - **Related Test Doc:** `ai-tests/photo-check-60-photo-test.md`
 - **Collection Method:** Manually curated via Google Images public web search by hazard/scenario category
-- **Intended Use & Compliance:** Internal academic evaluation only for the RainReady AI photo-check module (`AiAccuracyTest.kt`). Not redistributed or used for commercial purposes.
+- **Intended Use & Compliance:** Internal academic evaluation only for the RainReady AI photo-check module (run via a local instrumented test, `AiAccuracyTest.kt`; the empty stub was removed from the repo in PR #55). Not redistributed or used for commercial purposes.
 - **Provenance Limitation:** Individual source URLs were not logged at download time; category-level counts and file formats are documented below. For future releases or production deployment, replace web-sourced assets with self-captured photos or verified open-license datasets (e.g., CC0 / Wikimedia Commons).
 
 ### Category & Format Breakdown
 
 | Category | Count | Formats | Naming Pattern | Storage Location |
 |---|---:|---|---|---|
-| Blocked Drain | 20 | `.jpg` (11), `.webp` (8), `.jpeg` (1) | `blocked_drain_01` – `blocked_drain_20` | `app/src/androidTest/assets/test_photos/` |
-| Fallen Tree | 20 | `.webp` (15), `.jpg` (5) | `fallen_tree_01` – `fallen_tree_20` | `app/src/androidTest/assets/test_photos/` |
-| Flood | 20 | `.jpg` (11), `.webp` (6), `.jpeg` (3) | `flood_01` – `flood_20` | `app/src/androidTest/assets/test_photos/` |
-| **Total** | **60** | `.jpg` (27), `.webp` (29), `.jpeg` (4) | — | `app/src/androidTest/assets/test_photos/` |
+| Blocked Drain | 20 | `.jpg` (11), `.webp` (8), `.jpeg` (1) | `blocked_drain_01` – `blocked_drain_20` | `app/src/androidTest/assets/test_photos/` (local only) |
+| Fallen Tree | 20 | `.webp` (15), `.jpg` (5) | `fallen_tree_01` – `fallen_tree_20` | `app/src/androidTest/assets/test_photos/` (local only) |
+| Flood | 20 | `.jpg` (11), `.webp` (6), `.jpeg` (3) | `flood_01` – `flood_20` | `app/src/androidTest/assets/test_photos/` (local only) |
+| **Total** | **60** | `.jpg` (27), `.webp` (29), `.jpeg` (4) | — | `app/src/androidTest/assets/test_photos/` (local only) |
